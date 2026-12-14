@@ -1,0 +1,6 @@
+pandas==2.2.2
+numpy==1.26.4
+scipy==1.13.1
+psycopg2-binary==2.9.9
+SQLAlchemy==2.0.30
+plotly==5.22.0
