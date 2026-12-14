@@ -1,0 +1,6 @@
+﻿plant_id,spc_name,raw_records,passed_records,quarantined_records,pass_rate_pct,avg_performance_ratio
+PLT-GC-05,김천햇빛발전SPC,1440,1428,12,99.17,0.4148
+PLT-HN-01,해남그린에너지SPC,1440,1432,8,99.44,0.3988
+PLT-JJ-04,제주클린파워SPC,1440,1431,9,99.38,0.4067
+PLT-SS-03,서산태양광발전SPC,1440,1435,5,99.65,0.4123
+PLT-YJ-02,영암솔라파크SPC,1434,1428,6,99.58,0.3933
