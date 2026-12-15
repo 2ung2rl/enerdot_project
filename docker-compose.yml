@@ -9,13 +9,10 @@ services:
       TZ: Asia/Seoul
     ports:
       - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-enerdot_admin} -d ${POSTGRES_DB:-solar_mlops_dw}"]
-      interval: 5s
-      timeout: 5s
+      interval: 3s
+      timeout: 3s
       retries: 10
     networks:
       - enerdot_net
@@ -42,8 +39,29 @@ services:
     networks:
       - enerdot_net
 
-volumes:
-  postgres_data:
+  admin-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: enerdot_admin_api
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres-db
+      DB_PORT: 5432
+      DB_USER: ${POSTGRES_USER:-enerdot_admin}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-enerdot_pass_2026}
+      DB_NAME: ${POSTGRES_DB:-solar_mlops_dw}
+      TZ: Asia/Seoul
+      PYTHONUNBUFFERED: "1"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./reports:/app/reports
+    command: ["uvicorn", "src.api_server:app", "--host", "0.0.0.0", "--port", "8000"]
+    networks:
+      - enerdot_net
 
 networks:
   enerdot_net:

@@ -1,282 +1,271 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8" />
-<title>에너닷(Enerdot) 태양광 데이터 품질 및 AI 운영 현황 대시보드</title>
-<style>
-  * {
-    box-sizing: border-box;
-  }
-  body {
-    font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
-    background-color: #F4F6FA;
-    color: #1E293B;
-    margin: 0;
-    padding: 24px;
-  }
-  .container {
-    max-width: 1280px;
-    margin: 0 auto;
-  }
-  .header {
-    background: #FFFFFF;
-    border-radius: 14px;
-    padding: 20px 26px;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 18px;
-    border-left: 6px solid #2563EB;
-  }
-  .header h1 {
-    margin: 0 0 6px 0;
-    font-size: 21px;
-    color: #0F172A;
-  }
-  .header p {
-    margin: 0;
-    font-size: 13px;
-    color: #64748B;
-  }
-  .meta-pill {
-    background: #EFF6FF;
-    color: #1D4ED8;
-    padding: 8px 14px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 600;
-    text-align: right;
-  }
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin-bottom: 20px;
-  }
-  .kpi-card {
-    background: #FFFFFF;
-    border-radius: 14px;
-    padding: 18px 20px;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
-  }
-  .kpi-title {
-    font-size: 13px;
-    color: #64748B;
-    font-weight: 600;
-    margin-bottom: 8px;
-  }
-  .kpi-value {
-    font-size: 28px;
-    font-weight: 800;
-    margin-bottom: 6px;
-  }
-  .kpi-sub {
-    font-size: 12px;
-    color: #475569;
-  }
-  .blue { color: #2563EB; }
-  .green { color: #059669; }
-  .red { color: #DC2626; }
-  .amber { color: #D97706; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>에너닷(Enerdot) 태양광 데이터 품질 및 AI 운영 현황 대시보드</title>
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --success: #059669;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container { max-width: 1380px; margin: 0 auto; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .title-area h1 { margin: 0; font-size: 22px; font-weight: 800; }
+    .title-area p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .batch-badge {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      text-align: right;
+    }
+    .btn-manage {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+      transition: background 0.15s;
+    }
+    .btn-manage:hover { background: #1e293b; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .kpi-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 30px; font-weight: 800; margin: 6px 0; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #334155;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .info-banner {
+      background: #eff6ff;
+      border-left: 4px solid var(--primary);
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; color: #475569; font-weight: 700; }
+    .badge-p1 { background: #fee2e2; color: #b91c1c; padding: 3px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+    .badge-p2 { background: #fef3c7; color: #b45309; padding: 3px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; }
 
-  /* 탭 전환 네비게이션 UI (알약 형태 버튼 + 외곽 포커스 링) */
-  .tab-section {
-    background: #FFFFFF;
-    border-radius: 14px;
-    padding: 22px 24px;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
-    margin-bottom: 20px;
-  }
-  .tab-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 18px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid #E2E8F0;
-  }
-  .tab-btn {
-    appearance: none;
-    border: 2px solid transparent;
-    background: transparent;
-    color: #475569;
-    font-size: 14px;
-    font-weight: 700;
-    padding: 9px 18px;
-    border-radius: 999px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    transition: all 0.18s ease;
-    font-family: inherit;
-  }
-  .tab-btn:hover {
-    background: #F1F5F9;
-    color: #0F172A;
-  }
-  .tab-btn.active {
-    background: #2563EB;
-    color: #FFFFFF;
-    box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 5px #2563EB;
-  }
-  .tab-panel {
-    display: none;
-  }
-  .tab-panel.active {
-    display: block;
-    animation: fadeIn 0.2s ease;
-  }
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .insight-banner {
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
-    border-left: 5px solid #2563EB;
-    border-radius: 10px;
-    padding: 14px 18px;
-    margin-bottom: 14px;
-  }
-  .insight-banner h3 {
-    margin: 0 0 5px 0;
-    font-size: 16px;
-    color: #0F172A;
-  }
-  .insight-banner p {
-    margin: 0;
-    font-size: 13.5px;
-    color: #334155;
-    line-height: 1.55;
-  }
-
-  .table-box {
-    background: #FFFFFF;
-    border-radius: 14px;
-    padding: 20px 24px;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
-  }
-  .table-box h2 {
-    margin: 0 0 12px 0;
-    font-size: 16px;
-    color: #0F172A;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-  th {
-    background: #F8FAFC;
-    color: #334155;
-    text-align: left;
-    padding: 10px 12px;
-    border-bottom: 2px solid #E2E8F0;
-  }
-  td {
-    padding: 10px 12px;
-    border-bottom: 1px solid #F1F5F9;
-  }
-  .badge-p1 {
-    background: #FEE2E2;
-    color: #B91C1C;
-    padding: 3px 8px;
-    border-radius: 6px;
-    font-weight: 700;
-    font-size: 11px;
-  }
-  .badge-p2 {
-    background: #FEF3C7;
-    color: #B45309;
-    padding: 3px 8px;
-    border-radius: 6px;
-    font-weight: 700;
-    font-size: 11px;
-  }
-</style>
+    /* 데이터 관리 설정 모달 (Admin Drawer / Modal) */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 1120px;
+      max-height: 90vh;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+    }
+    .modal-header {
+      padding: 18px 24px;
+      background: #0f172a;
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h2 { margin: 0; font-size: 18px; }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 22px;
+      cursor: pointer;
+    }
+    .modal-tabs {
+      display: flex;
+      background: #f1f5f9;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border);
+      gap: 16px;
+    }
+    .m-tab {
+      padding: 12px 4px;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: #64748b;
+      border-bottom: 3px solid transparent;
+    }
+    .m-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .modal-body { padding: 20px 24px; overflow-y: auto; flex: 1; }
+    .btn-sm {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-approve { background: #dcfce7; color: #166534; }
+    .btn-approve:hover { background: #bbf7d0; }
+    .btn-delete { background: #fee2e2; color: #991b1b; }
+    .btn-delete:hover { background: #fecaca; }
+    .btn-primary { background: var(--primary); color: #fff; padding: 8px 14px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; }
+    input[type="number"], input[type="text"] {
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 12px;
+      width: 90px;
+    }
+    .api-status {
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      background: #f0fdf4;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+  </style>
 </head>
 <body>
 <div class="container">
   <div class="header">
-    <div>
+    <div class="title-area">
       <h1>☀️ 에너닷(Enerdot) 태양광 데이터 품질 및 AI 운영 현황 대시보드</h1>
       <p>전국 5개 태양광 발전소(SPC) 기상·발전량 시계열 자동 검증 및 AI 재학습 모니터링 리포트</p>
     </div>
-    <div class="meta-pill">
-      배치 ID: RUN_20261215_213600<br/>
-      업데이트: 2026-12-15 21:36:00 KST
+    <div class="header-actions">
+      <div class="batch-badge">
+        <strong>배치 ID:</strong> RUN_20261215_225344<br/>
+        <strong>업데이트:</strong> 2026-12-15 22:53:49 KST
+      </div>
+      <button class="btn-manage" onclick="openAdminModal()">⚙️ 데이터 관리 설정</button>
     </div>
   </div>
 
   <div class="kpi-grid">
     <div class="kpi-card">
-      <div class="kpi-title">전체 수집 시계열 데이터</div>
-      <div class="kpi-value blue">7,194건</div>
+      <div class="kpi-label">전체 수집 시계열 데이터</div>
+      <div class="kpi-val" style="color:#2563eb;">7,194건</div>
       <div class="kpi-sub">5개 SPC 발전소 · 최근 60일 1시간 단위</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-title">정상 데이터 통과율 (Quality Gate)</div>
-      <div class="kpi-value green">99.44%</div>
+      <div class="kpi-label">정상 데이터 통과율 (Quality Gate)</div>
+      <div class="kpi-val" style="color:#059669;">99.44%</div>
       <div class="kpi-sub">정상 적재 7,154건 (AI 학습·예측 활용)</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-title">자동 걸러낸 오류 데이터</div>
-      <div class="kpi-value red">40건</div>
+      <div class="kpi-label">자동 걸러낸 오류 데이터 (미처리)</div>
+      <div class="kpi-val" style="color:#dc2626;" id="kpi-quar-cnt">40건</div>
       <div class="kpi-sub">긴급점검(P1) 25건 · 확인필요(P2) 15건 격리</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-title">AI 모델 재학습 권고 발전소</div>
-      <div class="kpi-value amber">2곳</div>
-      <div class="kpi-sub">감지 대상: 영암, 해남 (기상·효율 패턴 변화)</div>
+      <div class="kpi-label">AI 모델 재학습 권고 발전소</div>
+      <div class="kpi-val" style="color:#d97706;">2곳</div>
+      <div class="kpi-sub">감지 대상: 해남, 영암 (기상·효율 패턴 변화)</div>
     </div>
   </div>
 
-  <div class="tab-section">
-    <div class="tab-bar" role="tablist">
-      <button class="tab-btn active" onclick="switchTab(0, this)">📊 발전소별 정상 수집률</button>
-      <button class="tab-btn" onclick="switchTab(1, this)">🚨 자동 차단 오류 현황</button>
-      <button class="tab-btn" onclick="switchTab(2, this)">🔥 AI 재학습 필요도 (패턴 변화)</button>
-      <button class="tab-btn" onclick="switchTab(3, this)">⚡ 해남 발전소 7일 발전 추이</button>
-    </div>
-
-    <div id="panel-0" class="tab-panel active">
-      <div class="insight-banner">
-        <h3>1. 발전소별 정상 데이터 수집률 (%) — 전체 평균 99.44%</h3>
-        <p>전국 5개 태양광 발전소(SPC)에서 수집된 총 7,194건의 시간별 데이터 중 <strong>7,154건이 품질 기준을 통과</strong>해 AI 예측 학습 데이터로 안전하게 적재되었습니다. 모든 발전소가 99% 이상의 높은 데이터 정합성을 유지하고 있습니다.</p>
-      </div>
-      <div>                        <script type="text/javascript">window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
-        <script charset="utf-8" src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>                <div id="a416eed6-23be-4e2d-b46f-a1ef912b48e9" class="plotly-graph-div" style="height:420px; width:100%;"></div>            <script type="text/javascript">                                    window.PLOTLYENV=window.PLOTLYENV || {};                                    if (document.getElementById("a416eed6-23be-4e2d-b46f-a1ef912b48e9")) {                    Plotly.newPlot(                        "a416eed6-23be-4e2d-b46f-a1ef912b48e9",                        [{"hovertemplate":"%{x}\u003cbr\u003e\uc815\uc0c1 \uc218\uc9d1\ub960: %{y}%\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#2563EB"},"text":["99.17%","99.44%","99.38%","99.65%","99.58%"],"textposition":"outside","width":0.48,"x":["\uae40\ucc9c(PLT-GC-05)","\ud574\ub0a8(PLT-HN-01)","\uc81c\uc8fc(PLT-JJ-04)","\uc11c\uc0b0(PLT-SS-03)","\uc601\uc554(PLT-YJ-02)"],"y":[99.17,99.44,99.38,99.65,99.58],"type":"bar"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmapgl":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmapgl"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"geo":{"bgcolor":"white","lakecolor":"white","landcolor":"white","showlakes":true,"showland":true,"subunitcolor":"#C8D4E3"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"light"},"paper_bgcolor":"white","plot_bgcolor":"white","polar":{"angularaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""},"bgcolor":"white","radialaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"yaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"zaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"ternary":{"aaxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"baxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"bgcolor":"white","caxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""}},"title":{"x":0.05},"xaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2}}},"margin":{"t":40,"b":40,"l":60,"r":30},"yaxis":{"range":[92,102.5],"title":{"text":"\uc218\uc9d1\ub960 (%)"}},"font":{"family":"Pretendard, Malgun Gothic, Apple SD Gothic Neo, sans-serif","size":13,"color":"#1E293B"},"height":420,"xaxis":{"title":{"text":"\ubc1c\uc804\uc18c (SPC)"}}},                        {"responsive": true}                    )                };                            </script>        </div>
-    </div>
-
-    <div id="panel-1" class="tab-panel">
-      <div class="insight-banner" style="border-left-color: #DC2626;">
-        <h3>2. 자동 걸러낸 센서·통신 오류 현황 — 총 40건 사전 차단</h3>
-        <p>예측 모델 정확도를 떨어뜨리는 <strong>밤 시간대 발전량 오측정, 주간 센서 값 멈춤(고착), 통신 끊김 공백, 용량 초과 급등 오류</strong>를 AI 학습 전에 자동으로 격리했습니다. 빨간색 막대(P1)는 현장 엔지니어의 즉시 점검이 필요한 항목입니다.</p>
-      </div>
-      <div>                            <div id="d068a71a-efb4-418a-89aa-0fde6e41718a" class="plotly-graph-div" style="height:420px; width:100%;"></div>            <script type="text/javascript">                                    window.PLOTLYENV=window.PLOTLYENV || {};                                    if (document.getElementById("d068a71a-efb4-418a-89aa-0fde6e41718a")) {                    Plotly.newPlot(                        "d068a71a-efb4-418a-89aa-0fde6e41718a",                        [{"hovertemplate":"%{y}\u003cbr\u003e\ucc28\ub2e8 \uac74\uc218: %{x}\uac74\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#DC2626","#F59E0B","#DC2626","#F59E0B","#DC2626"]},"orientation":"h","text":["  5\uac74 (\uae34\uae09\uc810\uac80)","  6\uac74 (\ud655\uc778\ud544\uc694)","  8\uac74 (\uae34\uae09\uc810\uac80)","  9\uac74 (\ud655\uc778\ud544\uc694)","  12\uac74 (\uae34\uae09\uc810\uac80)"],"textposition":"outside","width":0.55,"x":[5,6,8,9,12],"y":["\uc124\ube44 \ucd5c\ub300 \uc6a9\ub7c9(115%) \ucd08\uacfc \uae09\ub4f1 \uc624\ub958","\ud1b5\uc2e0 \ub04a\uae40\uc73c\ub85c \ub370\uc774\ud130 \ub204\ub77d (1\uc2dc\uac04 \uacf5\ubc31)","\ubc24 \uc2dc\uac04\ub300 \ubc1c\uc804\ub7c9\u00b7\uc77c\uc0ac\ub7c9 \uc624\uce21\uc815","\uc8fc\uac04 \uc13c\uc11c \uac12 \uba48\ucda4(\ub3d9\uc77c \uc218\uce58 \ubc18\ubcf5)","\uc13c\uc11c \uac12 \ub204\ub77d \ubc0f \ubc94\uc704 \ucd08\uacfc \uc624\ub958"],"type":"bar"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmapgl":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmapgl"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"geo":{"bgcolor":"white","lakecolor":"white","landcolor":"white","showlakes":true,"showland":true,"subunitcolor":"#C8D4E3"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"light"},"paper_bgcolor":"white","plot_bgcolor":"white","polar":{"angularaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""},"bgcolor":"white","radialaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"yaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"zaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"ternary":{"aaxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"baxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"bgcolor":"white","caxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""}},"title":{"x":0.05},"xaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2}}},"margin":{"t":40,"b":40,"l":250,"r":70},"xaxis":{"range":[0,15.36],"title":{"text":"\ucc28\ub2e8 \uac74\uc218 (\uac74)"}},"yaxis":{"automargin":true},"font":{"family":"Pretendard, Malgun Gothic, Apple SD Gothic Neo, sans-serif","size":13,"color":"#1E293B"},"height":420},                        {"responsive": true}                    )                };                            </script>        </div>
-    </div>
-
-    <div id="panel-2" class="tab-panel">
-      <div class="insight-banner" style="border-left-color: #F59E0B;">
-        <h3>3. 과거 대비 최근 발전 패턴 변화도 — 재학습 권고: 영암, 해남 (2곳)</h3>
-        <p>기존 AI 모델이 학습한 과거 기간 대비 최근 10일간의 기상·발전 효율 분포 변화(PSI)를 비교했습니다. 빨간 점선(<strong>기준선 0.25</strong>)을 크게 초과한 <strong>영암, 해남</strong> 발전소는 최신 기상·패널 상태를 반영한 <strong>AI 모델 재학습이 필요</strong>합니다.</p>
-      </div>
-      <div>                            <div id="5e99705f-8352-45f2-8770-9389452290fb" class="plotly-graph-div" style="height:420px; width:100%;"></div>            <script type="text/javascript">                                    window.PLOTLYENV=window.PLOTLYENV || {};                                    if (document.getElementById("5e99705f-8352-45f2-8770-9389452290fb")) {                    Plotly.newPlot(                        "5e99705f-8352-45f2-8770-9389452290fb",                        [{"hovertemplate":"%{x} \u00b7 \uc77c\uc0ac\ub7c9\u003cbr\u003e\ubcc0\ud654 \uc9c0\uc218(PSI): %{y:.3f}\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#10B981"},"name":"\uc77c\uc0ac\ub7c9","x":["\uae40\ucc9c(PLT-GC-05)","\ud574\ub0a8(PLT-HN-01)","\uc81c\uc8fc(PLT-JJ-04)","\uc11c\uc0b0(PLT-SS-03)","\uc601\uc554(PLT-YJ-02)"],"y":[0.0491,1.6195,0.0405,0.0507,1.6412],"type":"bar"},{"hovertemplate":"%{x} \u00b7 \ubaa8\ub4c8\uc628\ub3c4\u003cbr\u003e\ubcc0\ud654 \uc9c0\uc218(PSI): %{y:.3f}\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#8B5CF6"},"name":"\ubaa8\ub4c8\uc628\ub3c4","x":["\uae40\ucc9c(PLT-GC-05)","\ud574\ub0a8(PLT-HN-01)","\uc81c\uc8fc(PLT-JJ-04)","\uc11c\uc0b0(PLT-SS-03)","\uc601\uc554(PLT-YJ-02)"],"y":[0.0655,0.2636,0.0485,0.1104,0.3507],"type":"bar"},{"hovertemplate":"%{x} \u00b7 \ubc1c\uc804\ud6a8\uc728(PR)\u003cbr\u003e\ubcc0\ud654 \uc9c0\uc218(PSI): %{y:.3f}\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#F97316"},"name":"\ubc1c\uc804\ud6a8\uc728(PR)","x":["\uae40\ucc9c(PLT-GC-05)","\ud574\ub0a8(PLT-HN-01)","\uc81c\uc8fc(PLT-JJ-04)","\uc11c\uc0b0(PLT-SS-03)","\uc601\uc554(PLT-YJ-02)"],"y":[0.0638,7.5444,0.0113,0.072,6.7971],"type":"bar"},{"hovertemplate":"%{x} \u00b7 \uc2e4\uc81c\ubc1c\uc804\ub7c9\u003cbr\u003e\ubcc0\ud654 \uc9c0\uc218(PSI): %{y:.3f}\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#06B6D4"},"name":"\uc2e4\uc81c\ubc1c\uc804\ub7c9","x":["\uae40\ucc9c(PLT-GC-05)","\ud574\ub0a8(PLT-HN-01)","\uc81c\uc8fc(PLT-JJ-04)","\uc11c\uc0b0(PLT-SS-03)","\uc601\uc554(PLT-YJ-02)"],"y":[0.0716,4.1247,0.0536,0.0492,4.9405],"type":"bar"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmapgl":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmapgl"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"geo":{"bgcolor":"white","lakecolor":"white","landcolor":"white","showlakes":true,"showland":true,"subunitcolor":"#C8D4E3"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"light"},"paper_bgcolor":"white","plot_bgcolor":"white","polar":{"angularaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""},"bgcolor":"white","radialaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"yaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"zaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"ternary":{"aaxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"baxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"bgcolor":"white","caxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""}},"title":{"x":0.05},"xaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2}}},"shapes":[{"line":{"color":"#DC2626","dash":"dash"},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":0.25,"y1":0.25,"yref":"y"}],"annotations":[{"showarrow":false,"text":"AI \uc7ac\ud559\uc2b5 \uad8c\uace0 \uae30\uc900\uc120 (0.25)","x":0,"xanchor":"left","xref":"x domain","y":0.25,"yanchor":"bottom","yref":"y"}],"margin":{"t":40,"b":60,"l":60,"r":30},"legend":{"orientation":"h","yanchor":"bottom","y":1.02,"xanchor":"right","x":1.0},"font":{"family":"Pretendard, Malgun Gothic, Apple SD Gothic Neo, sans-serif","size":13,"color":"#1E293B"},"height":420,"barmode":"group","yaxis":{"title":{"text":"\ud328\ud134 \ubcc0\ud654 \uc9c0\uc218 (PSI)"}},"xaxis":{"title":{"text":"\ubc1c\uc804\uc18c (SPC)"}}},                        {"responsive": true}                    )                };                            </script>        </div>
-    </div>
-
-    <div id="panel-3" class="tab-panel">
-      <div class="insight-banner" style="border-left-color: #059669;">
-        <h3>4. 해남 발전소(PLT-HN-01) 최근 7일 시간대별 발전 추이 (kW)</h3>
-        <p>품질 관문(Quality Gate)을 통과해 정제된 해남 발전소의 최근 1주일 시간당 발전량 흐름입니다. 일출(07시)부터 정오 피크(12~14시), 일몰(19시)까지 야간 오측정이나 급등 스파이크 없이 <strong>자연스러운 태양광 발전 곡선</strong>이 확보되었습니다.</p>
-      </div>
-      <div>                            <div id="58a0cbbc-339a-4737-b5bb-f2d13684bda4" class="plotly-graph-div" style="height:420px; width:100%;"></div>            <script type="text/javascript">                                    window.PLOTLYENV=window.PLOTLYENV || {};                                    if (document.getElementById("58a0cbbc-339a-4737-b5bb-f2d13684bda4")) {                    Plotly.newPlot(                        "58a0cbbc-339a-4737-b5bb-f2d13684bda4",                        [{"fill":"tozeroy","fillcolor":"rgba(5, 150, 105, 0.10)","hovertemplate":"%{x|%m-%d %H:%M}\u003cbr\u003e\ubc1c\uc804\ub7c9: %{y:.1f} kW\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#059669","width":2.4},"mode":"lines","name":"\uc2dc\uac04\ub300\ubcc4 \ubc1c\uc804\ub7c9(kW)","x":["2026-12-09T00:00:00","2026-12-09T01:00:00","2026-12-09T02:00:00","2026-12-09T03:00:00","2026-12-09T04:00:00","2026-12-09T05:00:00","2026-12-09T06:00:00","2026-12-09T07:00:00","2026-12-09T08:00:00","2026-12-09T09:00:00","2026-12-09T10:00:00","2026-12-09T11:00:00","2026-12-09T12:00:00","2026-12-09T13:00:00","2026-12-09T14:00:00","2026-12-09T15:00:00","2026-12-09T16:00:00","2026-12-09T17:00:00","2026-12-09T18:00:00","2026-12-09T19:00:00","2026-12-09T20:00:00","2026-12-09T21:00:00","2026-12-09T22:00:00","2026-12-09T23:00:00","2026-12-10T00:00:00","2026-12-10T01:00:00","2026-12-10T02:00:00","2026-12-10T03:00:00","2026-12-10T04:00:00","2026-12-10T05:00:00","2026-12-10T06:00:00","2026-12-10T07:00:00","2026-12-10T08:00:00","2026-12-10T09:00:00","2026-12-10T10:00:00","2026-12-10T11:00:00","2026-12-10T12:00:00","2026-12-10T13:00:00","2026-12-10T14:00:00","2026-12-10T15:00:00","2026-12-10T16:00:00","2026-12-10T17:00:00","2026-12-10T18:00:00","2026-12-10T19:00:00","2026-12-10T20:00:00","2026-12-10T21:00:00","2026-12-10T22:00:00","2026-12-10T23:00:00","2026-12-11T00:00:00","2026-12-11T01:00:00","2026-12-11T02:00:00","2026-12-11T03:00:00","2026-12-11T04:00:00","2026-12-11T05:00:00","2026-12-11T06:00:00","2026-12-11T07:00:00","2026-12-11T08:00:00","2026-12-11T09:00:00","2026-12-11T10:00:00","2026-12-11T11:00:00","2026-12-11T12:00:00","2026-12-11T13:00:00","2026-12-11T14:00:00","2026-12-11T15:00:00","2026-12-11T16:00:00","2026-12-11T17:00:00","2026-12-11T18:00:00","2026-12-11T19:00:00","2026-12-11T20:00:00","2026-12-11T21:00:00","2026-12-11T22:00:00","2026-12-11T23:00:00","2026-12-12T00:00:00","2026-12-12T01:00:00","2026-12-12T02:00:00","2026-12-12T03:00:00","2026-12-12T04:00:00","2026-12-12T05:00:00","2026-12-12T06:00:00","2026-12-12T07:00:00","2026-12-12T08:00:00","2026-12-12T09:00:00","2026-12-12T10:00:00","2026-12-12T11:00:00","2026-12-12T12:00:00","2026-12-12T13:00:00","2026-12-12T14:00:00","2026-12-12T15:00:00","2026-12-12T16:00:00","2026-12-12T17:00:00","2026-12-12T18:00:00","2026-12-12T19:00:00","2026-12-12T20:00:00","2026-12-12T21:00:00","2026-12-12T22:00:00","2026-12-12T23:00:00","2026-12-13T00:00:00","2026-12-13T01:00:00","2026-12-13T02:00:00","2026-12-13T03:00:00","2026-12-13T04:00:00","2026-12-13T05:00:00","2026-12-13T06:00:00","2026-12-13T07:00:00","2026-12-13T08:00:00","2026-12-13T09:00:00","2026-12-13T10:00:00","2026-12-13T11:00:00","2026-12-13T12:00:00","2026-12-13T13:00:00","2026-12-13T14:00:00","2026-12-13T15:00:00","2026-12-13T16:00:00","2026-12-13T17:00:00","2026-12-13T18:00:00","2026-12-13T19:00:00","2026-12-13T20:00:00","2026-12-13T21:00:00","2026-12-13T22:00:00","2026-12-13T23:00:00","2026-12-14T00:00:00","2026-12-14T01:00:00","2026-12-14T02:00:00","2026-12-14T03:00:00","2026-12-14T04:00:00","2026-12-14T05:00:00","2026-12-14T06:00:00","2026-12-14T07:00:00","2026-12-14T08:00:00","2026-12-14T09:00:00","2026-12-14T10:00:00","2026-12-14T11:00:00","2026-12-14T12:00:00","2026-12-14T13:00:00","2026-12-14T14:00:00","2026-12-14T15:00:00","2026-12-14T16:00:00","2026-12-14T17:00:00","2026-12-14T18:00:00","2026-12-14T19:00:00","2026-12-14T20:00:00","2026-12-14T21:00:00","2026-12-14T22:00:00","2026-12-14T23:00:00","2026-12-15T00:00:00","2026-12-15T01:00:00","2026-12-15T02:00:00","2026-12-15T03:00:00","2026-12-15T04:00:00","2026-12-15T05:00:00","2026-12-15T06:00:00","2026-12-15T07:00:00","2026-12-15T08:00:00","2026-12-15T09:00:00","2026-12-15T10:00:00","2026-12-15T11:00:00","2026-12-15T12:00:00","2026-12-15T13:00:00","2026-12-15T14:00:00","2026-12-15T15:00:00","2026-12-15T16:00:00","2026-12-15T17:00:00","2026-12-15T18:00:00","2026-12-15T19:00:00","2026-12-15T20:00:00","2026-12-15T21:00:00","2026-12-15T22:00:00","2026-12-15T23:00:00"],"y":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,66.05,138.41,205.14,264.39,355.17,394.92,310.51,340.3,259.15,247.77,159.52,65.96,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,69.96,137.53,202.88,257.26,294.27,350.93,339.92,341.42,232.71,210.66,133.65,56.7,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,58.9,126.38,241.17,305.38,335.33,329.97,399.75,330.65,271.6,243.02,131.51,67.23,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,67.33,127.25,213.91,285.24,290.23,374.75,353.55,336.92,265.99,208.69,139.7,62.47,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,61.34,116.7,235.41,279.62,305.09,347.93,300.78,367.49,323.18,182.86,133.33,67.95,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,61.35,152.73,247.16,313.8,336.86,308.53,399.78,272.39,259.09,198.79,147.95,62.84,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,65.3,139.54,221.64,283.76,365.95,396.46,311.78,371.53,304.47,224.33,147.38,64.08,0.0,0.0,0.0,0.0,0.0],"type":"scatter"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmapgl":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmapgl"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"geo":{"bgcolor":"white","lakecolor":"white","landcolor":"white","showlakes":true,"showland":true,"subunitcolor":"#C8D4E3"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"light"},"paper_bgcolor":"white","plot_bgcolor":"white","polar":{"angularaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""},"bgcolor":"white","radialaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"yaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"zaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"ternary":{"aaxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"baxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"bgcolor":"white","caxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""}},"title":{"x":0.05},"xaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2}}},"margin":{"t":40,"b":40,"l":60,"r":30},"font":{"family":"Pretendard, Malgun Gothic, Apple SD Gothic Neo, sans-serif","size":13,"color":"#1E293B"},"height":420,"yaxis":{"title":{"text":"\uc2dc\uac04\ub300\ubcc4 \ubc1c\uc804\ub7c9 (kW)"}},"xaxis":{"title":{"text":"\uad00\uce21 \uc77c\uc2dc"}}},                        {"responsive": true}                    )                };                            </script>        </div>
-    </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchChart(0, this)">📊 발전소별 정상 수집률</button>
+    <button class="tab-btn" onclick="switchChart(1, this)">🚨 자동 차단 오류 현황</button>
+    <button class="tab-btn" onclick="switchChart(2, this)">🔥 AI 재학습 필요도 (패턴 변화)</button>
+    <button class="tab-btn" onclick="switchChart(3, this)">⚡ 해남 발전소 7일 발전 추이</button>
   </div>
 
-  <div class="table-box">
-    <h2>🚨 현장 운영자 즉시 조치 필요 오류 내역 (최근 탐지 6건)</h2>
+  <div class="panel">
+    <div class="info-banner" id="chart-desc">
+      <strong>1. 발전소별 정상 데이터 수집률 (%) — 전체 평균 99.44%</strong><br/>
+      전국 5개 태양광 발전소(SPC)에서 수집된 총 7,194건의 시간별 데이터 중 <strong>7,154건</strong>이 품질 기준을 통과해 AI 예측 학습 데이터로 안전하게 적재되었습니다.
+    </div>
+    <div id="main-chart" style="height:400px;"></div>
+  </div>
+
+  <div class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="margin:0; font-size:16px;">🚨 현장 운영자 즉시 조치 필요 오류 내역 (최근 탐지 6건)</h3>
+      <button class="btn-sm btn-approve" onclick="openAdminModal()">전체 격리 데이터 수정/폐기 관리 →</button>
+    </div>
     <table>
       <thead>
         <tr>
@@ -287,76 +276,360 @@
           <th>현장 권장 조치 가이드</th>
         </tr>
       </thead>
-      <tbody>
-        
-        <tr>
-            <td>2026-12-14 09:00</td>
-            <td><strong>김천(PLT-GC-05)</strong> (김천햇빛발전SPC)</td>
-            <td><span class="badge-p1">긴급점검 (P1)</span></td>
-            <td>센서 값 누락 및 범위 초과 오류</td>
-            <td>기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요</td>
-        </tr>
-        
-        <tr>
-            <td>2026-12-13 01:00</td>
-            <td><strong>김천(PLT-GC-05)</strong> (김천햇빛발전SPC)</td>
-            <td><span class="badge-p1">긴급점검 (P1)</span></td>
-            <td>센서 값 누락 및 범위 초과 오류</td>
-            <td>기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요</td>
-        </tr>
-        
-        <tr>
-            <td>2026-12-09 02:00</td>
-            <td><strong>해남(PLT-HN-01)</strong> (해남그린에너지SPC)</td>
-            <td><span class="badge-p1">긴급점검 (P1)</span></td>
-            <td>밤 시간대 발전량·일사량 오측정</td>
-            <td>일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검</td>
-        </tr>
-        
-        <tr>
-            <td>2026-12-06 13:00</td>
-            <td><strong>서산(PLT-SS-03)</strong> (서산태양광발전SPC)</td>
-            <td><span class="badge-p1">긴급점검 (P1)</span></td>
-            <td>설비 최대 용량(115%) 초과 급등 오류</td>
-            <td>인버터 계측 펄스 오류 확인 및 원시 1분 단위 로그 재집계</td>
-        </tr>
-        
-        <tr>
-            <td>2026-12-05 02:00</td>
-            <td><strong>김천(PLT-GC-05)</strong> (김천햇빛발전SPC)</td>
-            <td><span class="badge-p1">긴급점검 (P1)</span></td>
-            <td>센서 값 누락 및 범위 초과 오류</td>
-            <td>기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요</td>
-        </tr>
-        
-        <tr>
-            <td>2026-12-02 02:00</td>
-            <td><strong>해남(PLT-HN-01)</strong> (해남그린에너지SPC)</td>
-            <td><span class="badge-p1">긴급점검 (P1)</span></td>
-            <td>밤 시간대 발전량·일사량 오측정</td>
-            <td>일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검</td>
-        </tr>
-        
-      </tbody>
+      <tbody id="summary-quar-body"></tbody>
     </table>
   </div>
 </div>
 
+<!-- ⚙️ 데이터 관리 설정 모달 (PostgreSQL FastAPI 실시간 연동) -->
+<div class="modal-backdrop" id="admin-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>⚙️ 에너닷 데이터 거버넌스 & 운영 관리 콘솔 (PostgreSQL 실시간 연동)</h2>
+      <button class="modal-close" onclick="closeAdminModal()">✕</button>
+    </div>
+    <div class="modal-tabs">
+      <button class="m-tab active" onclick="switchModalTab(0, this)">1. 격리 데이터 보정(승인) 및 폐기(삭제)</button>
+      <button class="m-tab" onclick="switchModalTab(1, this)">2. 발전소 용량 및 품질/드리프트 임계치 설정</button>
+      <button class="m-tab" onclick="switchModalTab(2, this)">3. 운영자 변경 감사 이력 (Audit Log)</button>
+    </div>
+    <div class="modal-body">
+      <div class="api-status" id="api-banner">
+        🔌 API 서버 연결 상태 확인 중... (<code>http://localhost:8000</code>)
+      </div>
+
+      <!-- 탭 0: 격리 데이터 보정/삭제 -->
+      <div id="m-panel-0">
+        <p style="font-size:13px; color:#475569; margin-top:0;">
+          Quality Gate에서 차단된 이상 데이터를 <strong>보정 후 마트(std_feature_mart)로 복구 승인</strong>하거나, 센서 노이즈인 경우 <strong>영구 폐기(삭제)</strong>합니다. 모든 처리는 감사 로그에 기록됩니다.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>발생시각</th>
+              <th>발전소</th>
+              <th>오류유형</th>
+              <th>원본 스냅샷 (일사량 / 발전량)</th>
+              <th>보정 일사량(W/m²)</th>
+              <th>보정 발전량(kW)</th>
+              <th>처리 액션</th>
+            </tr>
+          </thead>
+          <tbody id="admin-quar-body"></tbody>
+        </table>
+      </div>
+
+      <!-- 탭 1: 발전소 임계치 설정 -->
+      <div id="m-panel-1" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <p style="font-size:13px; color:#475569; margin:0;">
+            발전소별 정격용량, 스파이크 허용 배수, AI 드리프트 경보 임계치(PSI)를 수정하고 파이프라인을 재실행합니다.
+          </p>
+          <button class="btn-primary" onclick="triggerPipelineRerun()">🔄 변경 설정으로 파이프라인 즉시 재실행</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>발전소 ID</th>
+              <th>SPC 법인명</th>
+              <th>정격용량 (kW)</th>
+              <th>드리프트 임계치 (PSI)</th>
+              <th>스파이크 허용비율</th>
+              <th>저장</th>
+            </tr>
+          </thead>
+          <tbody id="admin-cfg-body"></tbody>
+        </table>
+      </div>
+
+      <!-- 탭 2: 감사 로그 -->
+      <div id="m-panel-2" style="display:none;">
+        <p style="font-size:13px; color:#475569; margin-top:0;">
+          운영자가 웹 콘솔에서 수행한 데이터 보정 승인, 폐기, 임계치 변경 이력이 PostgreSQL <code>data_governance_audit_log</code> 테이블에 영구 기록됩니다.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>처리 시각</th>
+              <th>작업 유형</th>
+              <th>대상 발전소</th>
+              <th>관측 시각</th>
+              <th>처리 사유 및 내역</th>
+            </tr>
+          </thead>
+          <tbody id="admin-audit-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
-  function switchTab(idx, btn) {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-    const panel = document.getElementById('panel-' + idx);
-    panel.classList.add('active');
-    // 숨겨져 있던 Plotly 차트 폭 자동 재계산
-    const plots = panel.querySelectorAll('.plotly-graph-div');
-    plots.forEach(gd => {
-      if (window.Plotly) {
-        window.Plotly.Plots.resize(gd);
-      }
+  const DATA = {"plant_labels": ["김천(PLT-GC-05)", "해남(PLT-HN-01)", "제주(PLT-JJ-04)", "서산(PLT-SS-03)", "영암(PLT-YJ-02)"], "pass_rates": [99.17, 99.44, 99.38, 99.65, 99.58], "defect_labels": ["결측치 및 물리 허용범위 이탈", "시계열 데이터 누락 (1시간 공백 후 복구)", "야간 시간대 일사량/발전량 이상치", "정격용량(114%) 초과 발전량 스파이크", "주간 일사량/발전량 센서 고착(Flatline)"], "defect_counts": [12, 6, 8, 5, 9], "defect_severities": ["P1", "P2", "P1", "P1", "P2"], "psi_irradiance": [0.0583, 1.4987, 0.0186, 0.0399, 1.6143], "psi_modtemp": [0.0737, 0.3612, 0.0792, 0.0492, 0.3406], "psi_pr": [0.0768, 7.5214, 0.0528, 0.025, 7.4058], "psi_gen": [0.0616, 4.0588, 0.0319, 0.0832, 4.991], "ts_labels": ["12-08 21:00", "12-08 22:00", "12-08 23:00", "12-09 00:00", "12-09 01:00", "12-09 03:00", "12-09 04:00", "12-09 05:00", "12-09 06:00", "12-09 07:00", "12-09 08:00", "12-09 09:00", "12-09 10:00", "12-09 11:00", "12-09 12:00", "12-09 13:00", "12-09 14:00", "12-09 15:00", "12-09 16:00", "12-09 17:00", "12-09 18:00", "12-09 19:00", "12-09 20:00", "12-09 21:00", "12-09 22:00", "12-09 23:00", "12-10 00:00", "12-10 01:00", "12-10 02:00", "12-10 03:00", "12-10 04:00", "12-10 05:00", "12-10 06:00", "12-10 07:00", "12-10 08:00", "12-10 09:00", "12-10 10:00", "12-10 11:00", "12-10 12:00", "12-10 13:00", "12-10 14:00", "12-10 15:00", "12-10 16:00", "12-10 17:00", "12-10 18:00", "12-10 19:00", "12-10 20:00", "12-10 21:00", "12-10 22:00", "12-10 23:00", "12-11 00:00", "12-11 01:00", "12-11 02:00", "12-11 03:00", "12-11 04:00", "12-11 05:00", "12-11 06:00", "12-11 07:00", "12-11 08:00", "12-11 09:00", "12-11 10:00", "12-11 11:00", "12-11 12:00", "12-11 13:00", "12-11 14:00", "12-11 15:00", "12-11 16:00", "12-11 17:00", "12-11 18:00", "12-11 19:00", "12-11 20:00", "12-11 21:00", "12-11 22:00", "12-11 23:00", "12-12 00:00", "12-12 01:00", "12-12 02:00", "12-12 03:00", "12-12 04:00", "12-12 05:00", "12-12 06:00", "12-12 07:00", "12-12 08:00", "12-12 09:00", "12-12 10:00", "12-12 11:00", "12-12 12:00", "12-12 13:00", "12-12 14:00", "12-12 15:00", "12-12 16:00", "12-12 17:00", "12-12 18:00", "12-12 19:00", "12-12 20:00", "12-12 21:00", "12-12 22:00", "12-12 23:00", "12-13 00:00", "12-13 01:00", "12-13 02:00", "12-13 03:00", "12-13 04:00", "12-13 05:00", "12-13 06:00", "12-13 07:00", "12-13 08:00", "12-13 09:00", "12-13 10:00", "12-13 11:00", "12-13 12:00", "12-13 13:00", "12-13 14:00", "12-13 15:00", "12-13 16:00", "12-13 17:00", "12-13 18:00", "12-13 19:00", "12-13 20:00", "12-13 21:00", "12-13 22:00", "12-13 23:00", "12-14 00:00", "12-14 01:00", "12-14 02:00", "12-14 03:00", "12-14 04:00", "12-14 05:00", "12-14 06:00", "12-14 07:00", "12-14 08:00", "12-14 09:00", "12-14 10:00", "12-14 11:00", "12-14 12:00", "12-14 13:00", "12-14 14:00", "12-14 15:00", "12-14 16:00", "12-14 17:00", "12-14 18:00", "12-14 19:00", "12-14 20:00", "12-14 21:00", "12-14 22:00", "12-14 23:00", "12-15 00:00", "12-15 01:00", "12-15 02:00", "12-15 03:00", "12-15 04:00", "12-15 05:00", "12-15 06:00", "12-15 07:00", "12-15 08:00", "12-15 09:00", "12-15 10:00", "12-15 11:00", "12-15 12:00", "12-15 13:00", "12-15 14:00", "12-15 15:00", "12-15 16:00", "12-15 17:00", "12-15 18:00", "12-15 19:00", "12-15 20:00", "12-15 21:00"], "ts_gen": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 10.151, 38.75, 97.735, 111.233, 339.127, 357.978, 433.888, 350.803, 217.405, 230.02, 281.006, 85.857, 64.329, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 11.616, 45.114, 114.469, 204.728, 246.538, 284.432, 279.226, 463.556, 206.663, 391.997, 160.098, 163.96, 68.886, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 48.048, 44.633, 220.013, 218.634, 258.144, 248.48, 264.89, 288.33, 292.598, 120.824, 152.606, 62.961, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 86.653, 157.67, 175.167, 198.053, 264.609, 204.704, 323.084, 257.562, 371.658, 222.739, 146.897, 60.046, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 36.257, 39.602, 167.086, 240.415, 288.901, 315.146, 275.805, 367.835, 321.116, 178.851, 144.318, 177.444, 27.642, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 6.815, 29.973, 121.903, 202.462, 221.509, 324.143, 286.236, 304.964, 357.736, 270.936, 185.786, 63.545, 70.96, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 87.519, 154.883, 250.589, 314.988, 262.187, 265.553, 346.479, 313.528, 337.995, 242.793, 124.977, 64.353, 0.0, 0.0, 0.0], "quarantine_rows": [{"quarantine_id": 12, "observed_at_kst": "2026-12-15 04:00", "plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "defect_code": "OUT_OF_RANGE_OR_NULL", "defect_category": "결측치 및 물리 허용범위 이탈", "severity": "P1", "recommended_action": "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": -99.0, \"irradiance\": 0.0, \"wind_speed\": 2.15, \"cloud_cover\": 17.69, \"module_temp\": 9.14, \"generation_kw\": 0.0}"}, {"quarantine_id": 11, "observed_at_kst": "2026-12-13 20:00", "plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "defect_code": "OUT_OF_RANGE_OR_NULL", "defect_category": "결측치 및 물리 허용범위 이탈", "severity": "P1", "recommended_action": "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": -99.0, \"irradiance\": 0.0, \"wind_speed\": 3.39, \"cloud_cover\": 59.48, \"module_temp\": 16.28, \"generation_kw\": 0.0}"}, {"quarantine_id": 20, "observed_at_kst": "2026-12-09 02:00", "plant_id": "PLT-HN-01", "spc_name": "해남그린에너지SPC", "defect_code": "NIGHT_SOLAR_ANOMALY", "defect_category": "야간 시간대 일사량/발전량 이상치", "severity": "P1", "recommended_action": "일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 16.54, \"irradiance\": 185.5, \"wind_speed\": 3.45, \"cloud_cover\": 39.93, \"module_temp\": 14.53, \"generation_kw\": 142.3}"}, {"quarantine_id": 10, "observed_at_kst": "2026-12-05 21:00", "plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "defect_code": "OUT_OF_RANGE_OR_NULL", "defect_category": "결측치 및 물리 허용범위 이탈", "severity": "P1", "recommended_action": "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": -99.0, \"irradiance\": 0.0, \"wind_speed\": 3.0, \"cloud_cover\": 20.79, \"module_temp\": 14.21, \"generation_kw\": 0.0}"}, {"quarantine_id": 34, "observed_at_kst": "2026-12-05 13:00", "plant_id": "PLT-SS-03", "spc_name": "서산태양광발전SPC", "defect_code": "SPIKE_OVER_CAPACITY", "defect_category": "정격용량(114%) 초과 발전량 스파이크", "severity": "P1", "recommended_action": "인버터 계측 펄스 오류 확인 및 원시 1분 단위 로그 재집계", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 22.59, \"irradiance\": 622.92, \"wind_speed\": 2.68, \"cloud_cover\": 51.13, \"module_temp\": 39.65, \"generation_kw\": 1704.0}"}, {"quarantine_id": 19, "observed_at_kst": "2026-12-02 02:00", "plant_id": "PLT-HN-01", "spc_name": "해남그린에너지SPC", "defect_code": "NIGHT_SOLAR_ANOMALY", "defect_category": "야간 시간대 일사량/발전량 이상치", "severity": "P1", "recommended_action": "일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 11.3, \"irradiance\": 185.5, \"wind_speed\": 1.9, \"cloud_cover\": 32.32, \"module_temp\": 9.83, \"generation_kw\": 142.3}"}, {"quarantine_id": 9, "observed_at_kst": "2026-11-26 02:00", "plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "defect_code": "OUT_OF_RANGE_OR_NULL", "defect_category": "결측치 및 물리 허용범위 이탈", "severity": "P1", "recommended_action": "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 11.19, \"irradiance\": null, \"wind_speed\": 3.39, \"cloud_cover\": 41.48, \"module_temp\": 10.86, \"generation_kw\": 0.0}"}, {"quarantine_id": 18, "observed_at_kst": "2026-11-25 02:00", "plant_id": "PLT-HN-01", "spc_name": "해남그린에너지SPC", "defect_code": "NIGHT_SOLAR_ANOMALY", "defect_category": "야간 시간대 일사량/발전량 이상치", "severity": "P1", "recommended_action": "일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 10.89, \"irradiance\": 185.5, \"wind_speed\": 2.26, \"cloud_cover\": 37.48, \"module_temp\": 9.74, \"generation_kw\": 142.3}"}, {"quarantine_id": 33, "observed_at_kst": "2026-11-24 13:00", "plant_id": "PLT-SS-03", "spc_name": "서산태양광발전SPC", "defect_code": "SPIKE_OVER_CAPACITY", "defect_category": "정격용량(114%) 초과 발전량 스파이크", "severity": "P1", "recommended_action": "인버터 계측 펄스 오류 확인 및 원시 1분 단위 로그 재집계", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 23.85, \"irradiance\": 494.08, \"wind_speed\": 2.75, \"cloud_cover\": 70.05, \"module_temp\": 35.83, \"generation_kw\": 1704.0}"}, {"quarantine_id": 17, "observed_at_kst": "2026-11-18 02:00", "plant_id": "PLT-HN-01", "spc_name": "해남그린에너지SPC", "defect_code": "NIGHT_SOLAR_ANOMALY", "defect_category": "야간 시간대 일사량/발전량 이상치", "severity": "P1", "recommended_action": "일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 8.7, \"irradiance\": 185.5, \"wind_speed\": 2.58, \"cloud_cover\": 45.93, \"module_temp\": 6.58, \"generation_kw\": 142.3}"}, {"quarantine_id": 32, "observed_at_kst": "2026-11-13 13:00", "plant_id": "PLT-SS-03", "spc_name": "서산태양광발전SPC", "defect_code": "SPIKE_OVER_CAPACITY", "defect_category": "정격용량(114%) 초과 발전량 스파이크", "severity": "P1", "recommended_action": "인버터 계측 펄스 오류 확인 및 원시 1분 단위 로그 재집계", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 21.8, \"irradiance\": 590.95, \"wind_speed\": 0.62, \"cloud_cover\": 55.83, \"module_temp\": 37.7, \"generation_kw\": 1704.0}"}, {"quarantine_id": 8, "observed_at_kst": "2026-11-12 02:00", "plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "defect_code": "OUT_OF_RANGE_OR_NULL", "defect_category": "결측치 및 물리 허용범위 이탈", "severity": "P1", "recommended_action": "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 11.95, \"irradiance\": null, \"wind_speed\": 4.59, \"cloud_cover\": 17.08, \"module_temp\": 10.63, \"generation_kw\": 0.0}"}, {"quarantine_id": 7, "observed_at_kst": "2026-11-11 03:00", "plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "defect_code": "OUT_OF_RANGE_OR_NULL", "defect_category": "결측치 및 물리 허용범위 이탈", "severity": "P1", "recommended_action": "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 12.02, \"irradiance\": null, \"wind_speed\": 2.92, \"cloud_cover\": 79.85, \"module_temp\": 11.78, \"generation_kw\": 0.0}"}, {"quarantine_id": 16, "observed_at_kst": "2026-11-11 02:00", "plant_id": "PLT-HN-01", "spc_name": "해남그린에너지SPC", "defect_code": "NIGHT_SOLAR_ANOMALY", "defect_category": "야간 시간대 일사량/발전량 이상치", "severity": "P1", "recommended_action": "일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 8.94, \"irradiance\": 185.5, \"wind_speed\": 3.94, \"cloud_cover\": 34.01, \"module_temp\": 6.85, \"generation_kw\": 142.3}"}, {"quarantine_id": 6, "observed_at_kst": "2026-11-10 11:00", "plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "defect_code": "OUT_OF_RANGE_OR_NULL", "defect_category": "결측치 및 물리 허용범위 이탈", "severity": "P1", "recommended_action": "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": -99.0, \"irradiance\": 479.05, \"wind_speed\": 3.73, \"cloud_cover\": 69.74, \"module_temp\": 32.59, \"generation_kw\": 358.776}"}, {"quarantine_id": 5, "observed_at_kst": "2026-11-08 18:00", "plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "defect_code": "OUT_OF_RANGE_OR_NULL", "defect_category": "결측치 및 물리 허용범위 이탈", "severity": "P1", "recommended_action": "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 20.05, \"irradiance\": null, \"wind_speed\": 2.1, \"cloud_cover\": 23.01, \"module_temp\": 22.13, \"generation_kw\": 98.379}"}, {"quarantine_id": 15, "observed_at_kst": "2026-11-04 02:00", "plant_id": "PLT-HN-01", "spc_name": "해남그린에너지SPC", "defect_code": "NIGHT_SOLAR_ANOMALY", "defect_category": "야간 시간대 일사량/발전량 이상치", "severity": "P1", "recommended_action": "일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 12.27, \"irradiance\": 185.5, \"wind_speed\": 4.03, \"cloud_cover\": 24.55, \"module_temp\": 10.79, \"generation_kw\": 142.3}"}, {"quarantine_id": 31, "observed_at_kst": "2026-11-02 13:00", "plant_id": "PLT-SS-03", "spc_name": "서산태양광발전SPC", "defect_code": "SPIKE_OVER_CAPACITY", "defect_category": "정격용량(114%) 초과 발전량 스파이크", "severity": "P1", "recommended_action": "인버터 계측 펄스 오류 확인 및 원시 1분 단위 로그 재집계", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 20.95, \"irradiance\": 679.52, \"wind_speed\": 2.46, \"cloud_cover\": 39.52, \"module_temp\": 38.32, \"generation_kw\": 1704.0}"}, {"quarantine_id": 14, "observed_at_kst": "2026-10-28 02:00", "plant_id": "PLT-HN-01", "spc_name": "해남그린에너지SPC", "defect_code": "NIGHT_SOLAR_ANOMALY", "defect_category": "야간 시간대 일사량/발전량 이상치", "severity": "P1", "recommended_action": "일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 9.03, \"irradiance\": 185.5, \"wind_speed\": 1.48, \"cloud_cover\": 53.06, \"module_temp\": 9.18, \"generation_kw\": 142.3}"}, {"quarantine_id": 4, "observed_at_kst": "2026-10-27 02:00", "plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "defect_code": "OUT_OF_RANGE_OR_NULL", "defect_category": "결측치 및 물리 허용범위 이탈", "severity": "P1", "recommended_action": "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": -99.0, \"irradiance\": 0.0, \"wind_speed\": 1.34, \"cloud_cover\": 0.0, \"module_temp\": 9.8, \"generation_kw\": 0.0}"}, {"quarantine_id": 3, "observed_at_kst": "2026-10-23 22:00", "plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "defect_code": "OUT_OF_RANGE_OR_NULL", "defect_category": "결측치 및 물리 허용범위 이탈", "severity": "P1", "recommended_action": "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 14.02, \"irradiance\": null, \"wind_speed\": 1.47, \"cloud_cover\": 0.0, \"module_temp\": 12.96, \"generation_kw\": 0.0}"}, {"quarantine_id": 30, "observed_at_kst": "2026-10-22 13:00", "plant_id": "PLT-SS-03", "spc_name": "서산태양광발전SPC", "defect_code": "SPIKE_OVER_CAPACITY", "defect_category": "정격용량(114%) 초과 발전량 스파이크", "severity": "P1", "recommended_action": "인버터 계측 펄스 오류 확인 및 원시 1분 단위 로그 재집계", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 21.48, \"irradiance\": 847.54, \"wind_speed\": 1.26, \"cloud_cover\": 9.76, \"module_temp\": 46.06, \"generation_kw\": 1704.0}"}, {"quarantine_id": 2, "observed_at_kst": "2026-10-21 17:00", "plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "defect_code": "OUT_OF_RANGE_OR_NULL", "defect_category": "결측치 및 물리 허용범위 이탈", "severity": "P1", "recommended_action": "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": -99.0, \"irradiance\": 286.31, \"wind_speed\": 2.24, \"cloud_cover\": 26.29, \"module_temp\": 26.88, \"generation_kw\": 225.056}"}, {"quarantine_id": 13, "observed_at_kst": "2026-10-21 02:00", "plant_id": "PLT-HN-01", "spc_name": "해남그린에너지SPC", "defect_code": "NIGHT_SOLAR_ANOMALY", "defect_category": "야간 시간대 일사량/발전량 이상치", "severity": "P1", "recommended_action": "일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 11.36, \"irradiance\": 185.5, \"wind_speed\": 2.46, \"cloud_cover\": 1.36, \"module_temp\": 9.7, \"generation_kw\": 142.3}"}, {"quarantine_id": 1, "observed_at_kst": "2026-10-19 15:00", "plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "defect_code": "OUT_OF_RANGE_OR_NULL", "defect_category": "결측치 및 물리 허용범위 이탈", "severity": "P1", "recommended_action": "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 20.9, \"irradiance\": null, \"wind_speed\": 3.93, \"cloud_cover\": 35.35, \"module_temp\": 34.45, \"generation_kw\": 437.005}"}, {"quarantine_id": 40, "observed_at_kst": "2026-12-15 16:00", "plant_id": "PLT-YJ-02", "spc_name": "영암솔라파크SPC", "defect_code": "TIMESTAMP_GAP", "defect_category": "시계열 데이터 누락 (1시간 공백 후 복구)", "severity": "P2", "recommended_action": "직전 1시간 누락 레코드 백필(Backfill) 수집 실행 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 27.99, \"irradiance\": 362.09, \"wind_speed\": 4.9, \"cloud_cover\": 64.13, \"module_temp\": 35.77, \"generation_kw\": 189.176}"}, {"quarantine_id": 39, "observed_at_kst": "2026-11-30 16:00", "plant_id": "PLT-YJ-02", "spc_name": "영암솔라파크SPC", "defect_code": "TIMESTAMP_GAP", "defect_category": "시계열 데이터 누락 (1시간 공백 후 복구)", "severity": "P2", "recommended_action": "직전 1시간 누락 레코드 백필(Backfill) 수집 실행 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 23.45, \"irradiance\": 391.84, \"wind_speed\": 4.96, \"cloud_cover\": 58.7, \"module_temp\": 32.67, \"generation_kw\": 268.409}"}, {"quarantine_id": 38, "observed_at_kst": "2026-11-17 16:00", "plant_id": "PLT-YJ-02", "spc_name": "영암솔라파크SPC", "defect_code": "TIMESTAMP_GAP", "defect_category": "시계열 데이터 누락 (1시간 공백 후 복구)", "severity": "P2", "recommended_action": "직전 1시간 누락 레코드 백필(Backfill) 수집 실행 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 22.98, \"irradiance\": 359.35, \"wind_speed\": 2.23, \"cloud_cover\": 53.23, \"module_temp\": 31.55, \"generation_kw\": 251.036}"}, {"quarantine_id": 37, "observed_at_kst": "2026-11-06 16:00", "plant_id": "PLT-YJ-02", "spc_name": "영암솔라파크SPC", "defect_code": "TIMESTAMP_GAP", "defect_category": "시계열 데이터 누락 (1시간 공백 후 복구)", "severity": "P2", "recommended_action": "직전 1시간 누락 레코드 백필(Backfill) 수집 실행 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 19.23, \"irradiance\": 565.41, \"wind_speed\": 4.4, \"cloud_cover\": 0.0, \"module_temp\": 32.73, \"generation_kw\": 394.622}"}, {"quarantine_id": 36, "observed_at_kst": "2026-11-03 16:00", "plant_id": "PLT-YJ-02", "spc_name": "영암솔라파크SPC", "defect_code": "TIMESTAMP_GAP", "defect_category": "시계열 데이터 누락 (1시간 공백 후 복구)", "severity": "P2", "recommended_action": "직전 1시간 누락 레코드 백필(Backfill) 수집 실행 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 21.73, \"irradiance\": 459.22, \"wind_speed\": 4.34, \"cloud_cover\": 25.22, \"module_temp\": 32.3, \"generation_kw\": 312.216}"}, {"quarantine_id": 35, "observed_at_kst": "2026-10-27 16:00", "plant_id": "PLT-YJ-02", "spc_name": "영암솔라파크SPC", "defect_code": "TIMESTAMP_GAP", "defect_category": "시계열 데이터 누락 (1시간 공백 후 복구)", "severity": "P2", "recommended_action": "직전 1시간 누락 레코드 백필(Backfill) 수집 실행 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 22.55, \"irradiance\": 406.79, \"wind_speed\": 4.46, \"cloud_cover\": 33.94, \"module_temp\": 31.89, \"generation_kw\": 281.615}"}, {"quarantine_id": 29, "observed_at_kst": "2026-10-19 14:00", "plant_id": "PLT-JJ-04", "spc_name": "제주클린파워SPC", "defect_code": "SENSOR_FLATLINE", "defect_category": "주간 일사량/발전량 센서 고착(Flatline)", "severity": "P2", "recommended_action": "현장 데이터로거(RTU) 프리즈 상태 확인 및 재부팅 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 18.29, \"irradiance\": 512.4, \"wind_speed\": 1.52, \"cloud_cover\": 64.23, \"module_temp\": 33.44, \"generation_kw\": 258.12}"}, {"quarantine_id": 28, "observed_at_kst": "2026-10-19 13:00", "plant_id": "PLT-JJ-04", "spc_name": "제주클린파워SPC", "defect_code": "SENSOR_FLATLINE", "defect_category": "주간 일사량/발전량 센서 고착(Flatline)", "severity": "P2", "recommended_action": "현장 데이터로거(RTU) 프리즈 상태 확인 및 재부팅 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 24.56, \"irradiance\": 512.4, \"wind_speed\": 3.55, \"cloud_cover\": 27.6, \"module_temp\": 43.84, \"generation_kw\": 258.12}"}, {"quarantine_id": 27, "observed_at_kst": "2026-10-19 12:00", "plant_id": "PLT-JJ-04", "spc_name": "제주클린파워SPC", "defect_code": "SENSOR_FLATLINE", "defect_category": "주간 일사량/발전량 센서 고착(Flatline)", "severity": "P2", "recommended_action": "현장 데이터로거(RTU) 프리즈 상태 확인 및 재부팅 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 20.41, \"irradiance\": 512.4, \"wind_speed\": 3.46, \"cloud_cover\": 7.1, \"module_temp\": 43.42, \"generation_kw\": 258.12}"}, {"quarantine_id": 26, "observed_at_kst": "2026-10-18 14:00", "plant_id": "PLT-JJ-04", "spc_name": "제주클린파워SPC", "defect_code": "SENSOR_FLATLINE", "defect_category": "주간 일사량/발전량 센서 고착(Flatline)", "severity": "P2", "recommended_action": "현장 데이터로거(RTU) 프리즈 상태 확인 및 재부팅 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 21.29, \"irradiance\": 512.4, \"wind_speed\": 2.64, \"cloud_cover\": 44.54, \"module_temp\": 38.04, \"generation_kw\": 258.12}"}, {"quarantine_id": 25, "observed_at_kst": "2026-10-18 13:00", "plant_id": "PLT-JJ-04", "spc_name": "제주클린파워SPC", "defect_code": "SENSOR_FLATLINE", "defect_category": "주간 일사량/발전량 센서 고착(Flatline)", "severity": "P2", "recommended_action": "현장 데이터로거(RTU) 프리즈 상태 확인 및 재부팅 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 21.37, \"irradiance\": 512.4, \"wind_speed\": 2.02, \"cloud_cover\": 30.5, \"module_temp\": 43.4, \"generation_kw\": 258.12}"}, {"quarantine_id": 24, "observed_at_kst": "2026-10-18 12:00", "plant_id": "PLT-JJ-04", "spc_name": "제주클린파워SPC", "defect_code": "SENSOR_FLATLINE", "defect_category": "주간 일사량/발전량 센서 고착(Flatline)", "severity": "P2", "recommended_action": "현장 데이터로거(RTU) 프리즈 상태 확인 및 재부팅 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 19.65, \"irradiance\": 512.4, \"wind_speed\": 3.81, \"cloud_cover\": 30.6, \"module_temp\": 38.79, \"generation_kw\": 258.12}"}, {"quarantine_id": 23, "observed_at_kst": "2026-10-17 14:00", "plant_id": "PLT-JJ-04", "spc_name": "제주클린파워SPC", "defect_code": "SENSOR_FLATLINE", "defect_category": "주간 일사량/발전량 센서 고착(Flatline)", "severity": "P2", "recommended_action": "현장 데이터로거(RTU) 프리즈 상태 확인 및 재부팅 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 20.28, \"irradiance\": 512.4, \"wind_speed\": 1.98, \"cloud_cover\": 15.69, \"module_temp\": 40.71, \"generation_kw\": 258.12}"}, {"quarantine_id": 22, "observed_at_kst": "2026-10-17 13:00", "plant_id": "PLT-JJ-04", "spc_name": "제주클린파워SPC", "defect_code": "SENSOR_FLATLINE", "defect_category": "주간 일사량/발전량 센서 고착(Flatline)", "severity": "P2", "recommended_action": "현장 데이터로거(RTU) 프리즈 상태 확인 및 재부팅 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 21.76, \"irradiance\": 512.4, \"wind_speed\": 5.15, \"cloud_cover\": 34.8, \"module_temp\": 39.03, \"generation_kw\": 258.12}"}, {"quarantine_id": 21, "observed_at_kst": "2026-10-17 12:00", "plant_id": "PLT-JJ-04", "spc_name": "제주클린파워SPC", "defect_code": "SENSOR_FLATLINE", "defect_category": "주간 일사량/발전량 센서 고착(Flatline)", "severity": "P2", "recommended_action": "현장 데이터로거(RTU) 프리즈 상태 확인 및 재부팅 권고", "resolution_status": "PENDING", "raw_snapshot": "{\"temp\": 19.68, \"irradiance\": 512.4, \"wind_speed\": 4.57, \"cloud_cover\": 29.6, \"module_temp\": 37.89, \"generation_kw\": 258.12}"}], "plant_configs": [{"plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "capacity_kw": 950.0, "psi_threshold": 0.25, "spike_ratio_limit": 1.15, "is_active": true}, {"plant_id": "PLT-HN-01", "spc_name": "해남그린에너지SPC", "capacity_kw": 1000.0, "psi_threshold": 0.25, "spike_ratio_limit": 1.15, "is_active": true}, {"plant_id": "PLT-JJ-04", "spc_name": "제주클린파워SPC", "capacity_kw": 600.0, "psi_threshold": 0.25, "spike_ratio_limit": 1.15, "is_active": true}, {"plant_id": "PLT-SS-03", "spc_name": "서산태양광발전SPC", "capacity_kw": 1200.0, "psi_threshold": 0.25, "spike_ratio_limit": 1.15, "is_active": true}, {"plant_id": "PLT-YJ-02", "spc_name": "영암솔라파크SPC", "capacity_kw": 850.0, "psi_threshold": 0.25, "spike_ratio_limit": 1.15, "is_active": true}]};
+  const API_BASE = "http://localhost:8000";
+
+  const DESCS = [
+    "<strong>1. 발전소별 정상 데이터 수집률 (%)</strong><br/>전국 5개 태양광 발전소(SPC)에서 수집된 시간별 데이터 중 품질 기준을 통과해 AI 예측 학습 데이터로 안전하게 적재된 비율입니다.",
+    "<strong>2. 결함 유형별 자동 차단 오류 건수</strong><br/>SQL 윈도우 함수(LAG)와 물리 규칙 검증을 통해 격리소(quarantine_anomaly_log)로 분리된 이상 데이터 유형별 분포입니다.",
+    "<strong>3. 발전소×피처별 데이터 드리프트 PSI 점수 (빨간 점선: 재학습 임계치)</strong><br/>과거 학습 구간(BASELINE) 대비 최근 추론 구간(CURRENT)의 분포 변화량입니다. 임계치 초과 시 모델 재학습이 권고됩니다.",
+    "<strong>4. 해남(PLT-HN-01) 최근 7일 발전량 추이</strong><br/>야간 오측정 스파이크가 Quality Gate에서 제거된 후 정제된 주간 태양광 발전 곡선입니다."
+  ];
+
+  function renderChart(idx) {
+    document.getElementById("chart-desc").innerHTML = DESCS[idx];
+    const layout = {
+      margin: { t: 25, r: 25, b: 50, l: 55 },
+      paper_bgcolor: "#ffffff",
+      plot_bgcolor: "#ffffff",
+      font: { family: "Pretendard, Malgun Gothic, sans-serif" }
+    };
+
+    if (idx === 0) {
+      Plotly.newPlot("main-chart", [{
+        x: DATA.plant_labels,
+        y: DATA.pass_rates,
+        type: "bar",
+        text: DATA.pass_rates.map(v => v + "%"),
+        textposition: "outside",
+        marker: { color: "#2563eb" }
+      }], { ...layout, yaxis: { range: [90, 102], title: "수집률 (%)" }, xaxis: { title: "발전소 (SPC)" } });
+    } else if (idx === 1) {
+      const colors = DATA.defect_severities.map(s => s === "P1" ? "#dc2626" : "#f59e0b");
+      Plotly.newPlot("main-chart", [{
+        x: DATA.defect_counts,
+        y: DATA.defect_labels,
+        type: "bar",
+        orientation: "h",
+        text: DATA.defect_counts.map((c, i) => c + "건 (" + DATA.defect_severities[i] + ")"),
+        textposition: "auto",
+        marker: { color: colors }
+      }], { ...layout, margin: { ...layout.margin, l: 230 }, xaxis: { title: "격리 건수" } });
+    } else if (idx === 2) {
+      Plotly.newPlot("main-chart", [
+        { x: DATA.plant_labels, y: DATA.psi_irradiance, name: "일사량 PSI", type: "bar" },
+        { x: DATA.plant_labels, y: DATA.psi_modtemp, name: "모듈온도 PSI", type: "bar" },
+        { x: DATA.plant_labels, y: DATA.psi_pr, name: "발전효율(PR) PSI", type: "bar" },
+        { x: DATA.plant_labels, y: DATA.psi_gen, name: "발전량 PSI", type: "bar" }
+      ], {
+        ...layout,
+        barmode: "group",
+        yaxis: { title: "PSI 점수" },
+        shapes: [{ type: "line", x0: -0.5, x1: 4.5, y0: 0.25, y1: 0.25, line: { color: "red", width: 2, dash: "dash" } }]
+      });
+    } else {
+      Plotly.newPlot("main-chart", [{
+        x: DATA.ts_labels,
+        y: DATA.ts_gen,
+        type: "scatter",
+        mode: "lines",
+        line: { color: "#059669", width: 2 },
+        name: "발전량 (kW)"
+      }], { ...layout, yaxis: { title: "발전량 (kW)" } });
+    }
+  }
+
+  function switchChart(idx, btn) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderChart(idx);
+  }
+
+  function renderSummaryTable() {
+    const tbody = document.getElementById("summary-quar-body");
+    const top6 = DATA.quarantine_rows.slice(0, 6);
+    tbody.innerHTML = top6.map(r => `
+      <tr>
+        <td>${r.observed_at_kst}</td>
+        <td><strong>${r.plant_id}</strong> (${r.spc_name})</td>
+        <td><span class="${r.severity === 'P1' ? 'badge-p1' : 'badge-p2'}">${r.severity === 'P1' ? '긴급점검 (P1)' : '확인필요 (P2)'}</span></td>
+        <td>${r.defect_category}</td>
+        <td>${r.recommended_action}</td>
+      </tr>
+    `).join("");
+  }
+
+  async function openAdminModal() {
+    document.getElementById("admin-modal").classList.add("open");
+    await checkApiHealth();
+    await loadQuarantineList();
+    await loadPlantConfigs();
+    await loadAuditLogs();
+  }
+
+  function closeAdminModal() {
+    document.getElementById("admin-modal").classList.remove("open");
+  }
+
+  function switchModalTab(idx, btn) {
+    document.querySelectorAll(".m-tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    [0, 1, 2].forEach(i => {
+      document.getElementById("m-panel-" + i).style.display = (i === idx) ? "block" : "none";
     });
   }
+
+  async function checkApiHealth() {
+    const banner = document.getElementById("api-banner");
+    try {
+      const res = await fetch(API_BASE + "/api/health");
+      if (res.ok) {
+        banner.style.background = "#f0fdf4";
+        banner.style.color = "#166534";
+        banner.innerHTML = "✅ <strong>PostgreSQL + FastAPI 백엔드 서버 실시간 연결됨</strong> (수정·삭제 실행 시 실제 DB 테이블에 즉시 반영됩니다)";
+      } else { throw new Error(); }
+    } catch (e) {
+      banner.style.background = "#fef2f2";
+      banner.style.color = "#991b1b";
+      banner.innerHTML = "⚠️ <strong>FastAPI 서버(localhost:8000)에 연결할 수 없습니다.</strong> 터미널에서 <code>docker compose up -d</code>가 실행 중인지 확인해 주세요.";
+    }
+  }
+
+  async function loadQuarantineList() {
+    let rows = DATA.quarantine_rows;
+    try {
+      const res = await fetch(API_BASE + "/api/quarantine");
+      if (res.ok) rows = await res.json();
+    } catch (e) {}
+
+    document.getElementById("kpi-quar-cnt").innerText = rows.length + "건";
+    const tbody = document.getElementById("admin-quar-body");
+    if (rows.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b;">현재 미처리된 격리 데이터가 없습니다.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(r => {
+      let snap = {};
+      try { snap = typeof r.raw_snapshot === "string" ? JSON.parse(r.raw_snapshot) : r.raw_snapshot; } catch(e) {}
+      const defIrr = (snap.irradiance !== null && snap.irradiance !== undefined && snap.irradiance >= 0) ? snap.irradiance : 0;
+      const defGen = (snap.generation_kw !== null && snap.generation_kw !== undefined && snap.generation_kw >= 0) ? snap.generation_kw : 0;
+      return `
+        <tr>
+          <td>${r.observed_at_kst}</td>
+          <td><strong>${r.plant_id}</strong></td>
+          <td><span class="${r.severity === 'P1' ? 'badge-p1' : 'badge-p2'}">${r.severity}</span> ${r.defect_category}</td>
+          <td style="font-size:12px; color:#64748b;">일사: ${snap.irradiance ?? 'NULL'} / 발전: ${snap.generation_kw ?? 'NULL'}</td>
+          <td><input type="number" step="0.1" id="irr-${r.quarantine_id}" value="${defIrr}" /></td>
+          <td><input type="number" step="0.1" id="gen-${r.quarantine_id}" value="${defGen}" /></td>
+          <td>
+            <button class="btn-sm btn-approve" onclick="approveRow(${r.quarantine_id})">보정 승인</button>
+            <button class="btn-sm btn-delete" onclick="discardRow(${r.quarantine_id})">폐기(삭제)</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  async function approveRow(qid) {
+    const irr = parseFloat(document.getElementById("irr-" + qid).value || "0");
+    const gen = parseFloat(document.getElementById("gen-" + qid).value || "0");
+    const note = prompt("데이터 보정 승인 사유를 입력하세요:", "현장 계측기 대조 후 정상값 보정 승인");
+    if (!note) return;
+
+    const res = await fetch(`${API_BASE}/api/quarantine/${qid}/approve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ irradiance: irr, generation_kw: gen, operator_note: note })
+    });
+    if (res.ok) {
+      alert("✅ 보정된 값이 std_feature_mart에 반영되고 감사 로그에 기록되었습니다.");
+      await loadQuarantineList();
+      await loadAuditLogs();
+    } else {
+      alert("❌ 처리 중 오류가 발생했습니다.");
+    }
+  }
+
+  async function discardRow(qid) {
+    const note = prompt("데이터 영구 폐기(삭제) 사유를 입력하세요:", "센서 통신 노이즈로 인한 복구 불가 데이터 폐기");
+    if (!note) return;
+
+    const res = await fetch(`${API_BASE}/api/quarantine/${qid}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ operator_note: note })
+    });
+    if (res.ok) {
+      alert("🗑️ 격리 데이터가 폐기 처리되고 감사 로그에 기록되었습니다.");
+      await loadQuarantineList();
+      await loadAuditLogs();
+    } else {
+      alert("❌ 삭제 처리 중 오류가 발생했습니다.");
+    }
+  }
+
+  async function loadPlantConfigs() {
+    let cfgs = DATA.plant_configs;
+    try {
+      const res = await fetch(API_BASE + "/api/plants");
+      if (res.ok) cfgs = await res.json();
+    } catch (e) {}
+
+    const tbody = document.getElementById("admin-cfg-body");
+    tbody.innerHTML = cfgs.map(c => `
+      <tr>
+        <td><strong>${c.plant_id}</strong></td>
+        <td>${c.spc_name}</td>
+        <td><input type="number" step="10" id="cap-${c.plant_id}" value="${c.capacity_kw}" /></td>
+        <td><input type="number" step="0.01" id="psi-${c.plant_id}" value="${c.psi_threshold}" /></td>
+        <td><input type="number" step="0.05" id="spk-${c.plant_id}" value="${c.spike_ratio_limit}" /></td>
+        <td><button class="btn-sm btn-approve" onclick="savePlantConfig('${c.plant_id}')">설정 저장</button></td>
+      </tr>
+    `).join("");
+  }
+
+  async function savePlantConfig(pid) {
+    const cap = parseFloat(document.getElementById("cap-" + pid).value);
+    const psi = parseFloat(document.getElementById("psi-" + pid).value);
+    const spk = parseFloat(document.getElementById("spk-" + pid).value);
+
+    const res = await fetch(`${API_BASE}/api/plants/${pid}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ capacity_kw: cap, psi_threshold: psi, spike_ratio_limit: spk })
+    });
+    if (res.ok) {
+      alert(`✅ ${pid} 발전소 운영 기준이 PostgreSQL DB에 저장되었습니다.`);
+      await loadAuditLogs();
+    } else {
+      alert("❌ 설정 저장 실패");
+    }
+  }
+
+  async function triggerPipelineRerun() {
+    if (!confirm("변경된 발전소 용량 및 임계치 설정으로 전체 ETL·드리프트 파이프라인을 다시 실행할까요?")) return;
+    const res = await fetch(API_BASE + "/api/pipeline/rerun", { method: "POST" });
+    if (res.ok) {
+      alert("🚀 파이프라인 재실행이 완료되었습니다! 페이지를 새로고침하면 최신 지표가 반영됩니다.");
+      location.reload();
+    } else {
+      alert("❌ 파이프라인 재실행 실패");
+    }
+  }
+
+  async function loadAuditLogs() {
+    try {
+      const res = await fetch(API_BASE + "/api/audit-logs");
+      if (!res.ok) return;
+      const logs = await res.json();
+      const tbody = document.getElementById("admin-audit-body");
+      if (logs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b;">아직 기록된 운영자 변경 이력이 없습니다.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = logs.map(l => `
+        <tr>
+          <td>${l.created_at_kst}</td>
+          <td><strong>${l.action_type}</strong></td>
+          <td>${l.plant_id}</td>
+          <td>${l.observed_at_kst || '-'}</td>
+          <td>${l.operator_note}</td>
+        </tr>
+      `).join("");
+    } catch (e) {}
+  }
+
+  renderChart(0);
+  renderSummaryTable();
 </script>
 </body>
 </html>

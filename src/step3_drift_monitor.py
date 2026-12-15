@@ -6,7 +6,6 @@ from db_utils import get_engine, log_pipeline_start, log_pipeline_end
 
 
 def calculate_psi(baseline: np.ndarray, current: np.ndarray, bins: int = 10) -> float:
-    """Population Stability Index (PSI) 산출"""
     quantiles = np.linspace(0, 100, bins + 1)
     bin_edges = np.unique(np.percentile(baseline, quantiles))
     if len(bin_edges) < 3:
@@ -31,11 +30,12 @@ def run_step3(run_id: str) -> int:
     log_pipeline_start(engine, step_run_id, "STEP3_MLOPS_DRIFT_MONITORING")
 
     try:
-        # 주간 발전 시간대 기준으로 핵심 피처 분포 변화(Drift) 정밀 감시
         df = pd.read_sql(
             "SELECT * FROM std_feature_mart WHERE is_daylight = TRUE;",
             engine,
         )
+        cfg_df = pd.read_sql("SELECT plant_id, psi_threshold FROM plant_master_config;", engine)
+        psi_map = dict(zip(cfg_df["plant_id"], cfg_df["psi_threshold"].astype(float)))
 
         target_features = [
             "temp",
@@ -53,19 +53,22 @@ def run_step3(run_id: str) -> int:
             sub = df if pid == "ALL" else df[df["plant_id"] == pid]
             base_df = sub[sub["dataset_split"] == "BASELINE"]
             curr_df = sub[sub["dataset_split"] == "CURRENT"]
+            threshold = psi_map.get(pid, 0.25)
 
             for feat in target_features:
                 b_vals = base_df[feat].dropna().to_numpy(dtype=float)
                 c_vals = curr_df[feat].dropna().to_numpy(dtype=float)
+                if len(b_vals) == 0 or len(c_vals) == 0:
+                    continue
 
                 psi = calculate_psi(b_vals, c_vals, bins=10)
                 ks_stat, ks_pval = stats.ks_2samp(b_vals, c_vals)
 
-                if psi >= 0.25:
+                if psi >= threshold:
                     status = "DRIFT_DETECTED"
                     retrain = True
-                    note = f"[재학습 권고] {feat} 분포 급변(PSI={psi:.3f} >= 0.25). 최신 기상/패널 열화 반영 재학습 필요"
-                elif psi >= 0.10:
+                    note = f"[재학습 권고] {feat} 분포 급변(PSI={psi:.3f} >= {threshold:.2f}). 최신 기상/패널 열화 반영 재학습 필요"
+                elif psi >= threshold * 0.4:
                     status = "WARNING"
                     retrain = False
                     note = f"[주의 관찰] {feat} 완만한 분포 이동 감지(PSI={psi:.3f}). 추이 모니터링 지속"

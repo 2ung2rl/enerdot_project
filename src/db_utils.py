@@ -5,9 +5,16 @@ from sqlalchemy import create_engine, text
 
 KST = pytz.timezone("Asia/Seoul")
 
+DEFAULT_PLANTS = [
+    {"plant_id": "PLT-HN-01", "spc_name": "해남그린에너지SPC", "capacity_kw": 1000.0, "psi_threshold": 0.25, "spike_ratio_limit": 1.15},
+    {"plant_id": "PLT-YJ-02", "spc_name": "영암솔라파크SPC", "capacity_kw": 850.0, "psi_threshold": 0.25, "spike_ratio_limit": 1.15},
+    {"plant_id": "PLT-SS-03", "spc_name": "서산태양광발전SPC", "capacity_kw": 1200.0, "psi_threshold": 0.25, "spike_ratio_limit": 1.15},
+    {"plant_id": "PLT-JJ-04", "spc_name": "제주클린파워SPC", "capacity_kw": 600.0, "psi_threshold": 0.25, "spike_ratio_limit": 1.15},
+    {"plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "capacity_kw": 950.0, "psi_threshold": 0.25, "spike_ratio_limit": 1.15},
+]
+
 
 def get_engine():
-    """PostgreSQL 데이터베이스 연결 엔진 생성"""
     host = os.getenv("DB_HOST", "localhost")
     port = os.getenv("DB_PORT", "5432")
     user = os.getenv("DB_USER", "enerdot_admin")
@@ -19,7 +26,6 @@ def get_engine():
 
 
 def init_schema(engine):
-    """db/init.sql 파일을 읽어 세미콜론 단위로 순차 실행"""
     with open("db/init.sql", "r", encoding="utf-8") as f:
         ddl_sql = f.read()
     statements = [stmt.strip() for stmt in ddl_sql.split(";") if stmt.strip()]
@@ -27,9 +33,15 @@ def init_schema(engine):
         for stmt in statements:
             conn.execute(text(stmt))
 
+        seed_sql = text("""
+            INSERT INTO plant_master_config (plant_id, spc_name, capacity_kw, psi_threshold, spike_ratio_limit)
+            VALUES (:plant_id, :spc_name, :capacity_kw, :psi_threshold, :spike_ratio_limit)
+            ON CONFLICT (plant_id) DO NOTHING;
+        """)
+        conn.execute(seed_sql, DEFAULT_PLANTS)
+
 
 def log_pipeline_start(engine, run_id: str, step_name: str):
-    """파이프라인 단계 시작을 pipeline_run_log 테이블에 기록"""
     now = datetime.now(KST)
     sql = text("""
         INSERT INTO pipeline_run_log (run_id, step_name, started_at, status)
@@ -53,7 +65,6 @@ def log_pipeline_end(
     quarantined_records: int = 0,
     error_message: str = None,
 ):
-    """파이프라인 단계 종료 및 처리 건수/통과율을 기록"""
     now = datetime.now(KST)
     pass_rate = round((passed_records / total_records) * 100, 2) if total_records > 0 else 0.0
 

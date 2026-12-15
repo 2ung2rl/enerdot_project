@@ -15,7 +15,6 @@ def main():
     print(f" 에너닷(Enerdot) 태양광 AI·MLOps 데이터 파이프라인 시작 | {run_id}")
     print("=" * 72)
 
-    # DB 테이블 자동 초기화
     engine = get_engine()
     init_schema(engine)
 
@@ -30,7 +29,7 @@ def main():
     print(f" - 피처 마트 통과 건수 : {passed_cnt:,} 건 ({passed_cnt/raw_cnt*100:.2f}%)")
     print(f" - 품질 관문 격리 건수 : {quarantined_cnt:,} 건")
     print(f" - 드리프트 경보 건수  : {drift_cnt:,} 건 (재학습 권고 대상)")
-    print(" - 산출물 저장 위치    : ./reports/enerdot_pipeline_dashboard.html 외 CSV 3종")
+    print(" - 웹 대시보드 & 관리 콘솔 : http://localhost:8000 (또는 ./reports/enerdot_pipeline_dashboard.html)")
     print("=" * 72)
 
 

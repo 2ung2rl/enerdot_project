@@ -7,18 +7,16 @@ from db_utils import get_engine, log_pipeline_start, log_pipeline_end
 
 KST = pytz.timezone("Asia/Seoul")
 
-# 에너닷 관리 대상 5개 태양광 발전소 (SPC별 포트폴리오)
-PLANTS = [
-    {"plant_id": "PLT-HN-01", "spc_name": "해남그린에너지SPC", "capacity_kw": 1000.0},
-    {"plant_id": "PLT-YJ-02", "spc_name": "영암솔라파크SPC", "capacity_kw": 850.0},
-    {"plant_id": "PLT-SS-03", "spc_name": "서산태양광발전SPC", "capacity_kw": 1200.0},
-    {"plant_id": "PLT-JJ-04", "spc_name": "제주클린파워SPC", "capacity_kw": 600.0},
-    {"plant_id": "PLT-GC-05", "spc_name": "김천햇빛발전SPC", "capacity_kw": 950.0},
-]
+
+def load_active_plants(engine) -> list[dict]:
+    df = pd.read_sql(
+        "SELECT plant_id, spc_name, capacity_kw FROM plant_master_config WHERE is_active = TRUE ORDER BY plant_id;",
+        engine,
+    )
+    return df.to_dict(orient="records")
 
 
-def generate_solar_timeseries(days: int = 60) -> pd.DataFrame:
-    """현실적인 기상·태양광 시계열 데이터 생성 + 의도적 데이터 결함 및 드리프트 주입"""
+def generate_solar_timeseries(plants: list[dict], days: int = 60) -> pd.DataFrame:
     rng = np.random.default_rng(seed=2026)
 
     end_time = datetime.now(KST).replace(minute=0, second=0, microsecond=0)
@@ -26,21 +24,18 @@ def generate_solar_timeseries(days: int = 60) -> pd.DataFrame:
     timestamps = pd.date_range(start=start_time, end=end_time - timedelta(hours=1), freq="1h", tz=KST)
 
     records = []
-    drift_cutoff = end_time - timedelta(days=10)  # 최근 10일은 추론(CURRENT) 구간 + 드리프트 시나리오
+    drift_cutoff = end_time - timedelta(days=10)
 
-    for plant in PLANTS:
+    for plant in plants:
         pid = plant["plant_id"]
         spc = plant["spc_name"]
-        cap = plant["capacity_kw"]
+        cap = float(plant["capacity_kw"])
 
         for ts in timestamps:
             hour = ts.hour
             is_recent_drift = ts >= drift_cutoff
 
-            # 1. 정상 물리 패턴 생성
-            # 외기온도: 일교차 반영
             base_temp = 16.0 + 6.0 * np.sin((hour - 9) * np.pi / 12) + rng.normal(0, 1.5)
-            # 최근 10일간 이상 고온 및 구름 증가(드리프트 시나리오)
             if is_recent_drift and pid in ["PLT-HN-01", "PLT-YJ-02"]:
                 base_temp += 6.5
                 cloud = np.clip(rng.normal(68, 18), 0, 100)
@@ -49,7 +44,6 @@ def generate_solar_timeseries(days: int = 60) -> pd.DataFrame:
 
             wind = np.clip(rng.normal(2.8, 1.1), 0.1, 15.0)
 
-            # 일사량 (06시~19시 주간에만 양수)
             if 6 <= hour <= 19:
                 solar_angle = np.sin((hour - 6) * np.pi / 13)
                 clear_sky_irr = 950.0 * (solar_angle ** 1.2)
@@ -57,14 +51,12 @@ def generate_solar_timeseries(days: int = 60) -> pd.DataFrame:
             else:
                 irr = 0.0
 
-            # 모듈 표면온도
             mod_temp = base_temp + (irr / 800.0) * 22.0 - (wind * 0.4) + rng.normal(0, 0.8)
 
-            # 발전량 계산 (온도 상승 시 효율 저하 반영)
             temp_loss = max(0.0, (mod_temp - 25.0) * 0.004)
             eff = 0.84 - temp_loss
             if is_recent_drift and pid in ["PLT-HN-01", "PLT-YJ-02"]:
-                eff *= 0.78  # 패널 오염/열화로 인한 효율 저하 드리프트
+                eff *= 0.78
 
             gen_kw = max(0.0, cap * (irr / 1000.0) * eff + rng.normal(0, cap * 0.01))
             if irr == 0.0:
@@ -87,32 +79,33 @@ def generate_solar_timeseries(days: int = 60) -> pd.DataFrame:
 
     df = pd.DataFrame(records)
 
-    # =========================================================================
-    # 실무 데이터 결함 시나리오 의도적 주입 (Step 2 Quality Gate 검증용)
-    # =========================================================================
-    # 결함 1: 야간 시간대(새벽 2시) 센서 오작동으로 일사량 및 발전량 양수 기록
+    # 결함 1: 야간 시간대 일사량/발전량 양수 기록
     night_mask = (df["plant_id"] == "PLT-HN-01") & (df["observed_at"].dt.hour == 2) & (df.index % 7 == 0)
     df.loc[night_mask, "irradiance"] = 185.5
     df.loc[night_mask, "generation_kw"] = 142.3
 
-    # 결함 2: 인버터/통신 스파이크 오류 (설비 정격용량의 130% 초과 폭증)
+    # 결함 2: 인버터 스파이크
     spike_mask = (df["plant_id"] == "PLT-SS-03") & (df["observed_at"].dt.hour == 13) & (df.index % 11 == 0)
     df.loc[spike_mask, "generation_kw"] = df.loc[spike_mask, "capacity_kw"] * 1.42
 
-    # 결함 3: 센서 고착 (Flatline - 동일 일사량/발전량 값이 5시간 연속 고정)
+    # 결함 3: 센서 고착 (Flatline)
     flat_idx = df[(df["plant_id"] == "PLT-JJ-04") & (df["observed_at"].dt.hour == 10)].index[:3]
     for start_i in flat_idx:
         df.loc[start_i : start_i + 4, "irradiance"] = 512.40
         df.loc[start_i : start_i + 4, "generation_kw"] = 258.120
 
-    # 결함 4: 결측치(NaN) 및 물리적 허용 범위 이탈 (외기온도 -99도 오류)
-    null_idx = df[df["plant_id"] == "PLT-GC-05"].sample(n=12, random_state=42).index
-    df.loc[null_idx[:6], "irradiance"] = np.nan
-    df.loc[null_idx[6:], "temp"] = -99.0
+    # 결함 4: 결측치 및 물리 범위 이탈
+    gc_sub = df[df["plant_id"] == "PLT-GC-05"]
+    if len(gc_sub) >= 12:
+        null_idx = gc_sub.sample(n=12, random_state=42).index
+        df.loc[null_idx[:6], "irradiance"] = np.nan
+        df.loc[null_idx[6:], "temp"] = -99.0
 
-    # 결함 5: 시계열 누락 (Timestamp Gap - 일부 시간대 레코드 유실 시뮬레이션)
-    gap_idx = df[(df["plant_id"] == "PLT-YJ-02") & (df["observed_at"].dt.hour == 15)].sample(n=6, random_state=7).index
-    df = df.drop(index=gap_idx).reset_index(drop=True)
+    # 결함 5: 시계열 누락
+    yj_sub = df[(df["plant_id"] == "PLT-YJ-02") & (df["observed_at"].dt.hour == 15)]
+    if len(yj_sub) >= 6:
+        gap_idx = yj_sub.sample(n=6, random_state=7).index
+        df = df.drop(index=gap_idx).reset_index(drop=True)
 
     return df
 
@@ -123,9 +116,8 @@ def run_step1(run_id: str) -> int:
     log_pipeline_start(engine, step_run_id, "STEP1_INGEST_RAW_TIMESERIES")
 
     try:
-        df = generate_solar_timeseries(days=60)
-
-        # NaN 값을 SQL NULL(None)로 안전하게 변환
+        plants = load_active_plants(engine)
+        df = generate_solar_timeseries(plants=plants, days=60)
         df = df.where(pd.notnull(df), None)
 
         upsert_sql = text("""
@@ -167,7 +159,3 @@ def run_step1(run_id: str) -> int:
     except Exception as e:
         log_pipeline_end(engine, step_run_id, status="FAILED", error_message=str(e))
         raise
-
-
-if __name__ == "__main__":
-    run_step1(datetime.now(KST).strftime("RUN_%Y%m%d_%H%M%S"))

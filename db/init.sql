@@ -1,5 +1,17 @@
 SET timezone = 'Asia/Seoul';
 
+-- 0. [발전소 마스터 & 운영 임계치 설정 테이블]
+CREATE TABLE IF NOT EXISTS plant_master_config (
+    plant_id            VARCHAR(32) PRIMARY KEY,
+    spc_name            VARCHAR(64) NOT NULL,
+    capacity_kw         NUMERIC(10, 2) NOT NULL,
+    psi_threshold       NUMERIC(5, 3) NOT NULL DEFAULT 0.250,
+    spike_ratio_limit   NUMERIC(5, 2) NOT NULL DEFAULT 1.15,
+    is_active           BOOLEAN NOT NULL DEFAULT TRUE,
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 1. [원천 데이터 테이블]
 CREATE TABLE IF NOT EXISTS raw_weather_solar (
     raw_id          BIGSERIAL PRIMARY KEY,
     observed_at     TIMESTAMPTZ NOT NULL,
@@ -18,6 +30,7 @@ CREATE TABLE IF NOT EXISTS raw_weather_solar (
 
 CREATE INDEX IF NOT EXISTS idx_raw_plant_obs ON raw_weather_solar (plant_id, observed_at DESC);
 
+-- 2. [학습·추론용 피처 마트]
 CREATE TABLE IF NOT EXISTS std_feature_mart (
     feature_id          BIGSERIAL PRIMARY KEY,
     observed_at         TIMESTAMPTZ NOT NULL,
@@ -43,6 +56,7 @@ CREATE TABLE IF NOT EXISTS std_feature_mart (
 
 CREATE INDEX IF NOT EXISTS idx_mart_split_plant ON std_feature_mart (dataset_split, plant_id, observed_at);
 
+-- 3. [불량 데이터 격리소]
 CREATE TABLE IF NOT EXISTS quarantine_anomaly_log (
     quarantine_id       BIGSERIAL PRIMARY KEY,
     run_id              VARCHAR(64) NOT NULL,
@@ -54,10 +68,13 @@ CREATE TABLE IF NOT EXISTS quarantine_anomaly_log (
     severity            VARCHAR(8) NOT NULL,
     raw_snapshot        JSONB NOT NULL,
     recommended_action  TEXT NOT NULL,
+    resolution_status   VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     detected_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    resolved_at         TIMESTAMPTZ,
     CONSTRAINT uq_quarantine_event UNIQUE (plant_id, observed_at, defect_code)
 );
 
+-- 4. [데이터 변화 감시 일지]
 CREATE TABLE IF NOT EXISTS data_drift_log (
     drift_id            BIGSERIAL PRIMARY KEY,
     run_id              VARCHAR(64) NOT NULL,
@@ -74,6 +91,7 @@ CREATE TABLE IF NOT EXISTS data_drift_log (
     action_note         TEXT NOT NULL
 );
 
+-- 5. [파이프라인 실행 이력]
 CREATE TABLE IF NOT EXISTS pipeline_run_log (
     run_id              VARCHAR(64) PRIMARY KEY,
     step_name           VARCHAR(64) NOT NULL,
@@ -86,4 +104,17 @@ CREATE TABLE IF NOT EXISTS pipeline_run_log (
     pass_rate_pct       NUMERIC(5, 2) DEFAULT 0.00,
     status              VARCHAR(20) NOT NULL,
     error_message       TEXT
+);
+
+-- 6. [운영자 데이터 보정/삭제 감사 추적 로그]
+CREATE TABLE IF NOT EXISTS data_governance_audit_log (
+    audit_id            BIGSERIAL PRIMARY KEY,
+    action_type         VARCHAR(32) NOT NULL,
+    target_table        VARCHAR(64) NOT NULL,
+    plant_id            VARCHAR(32) NOT NULL,
+    observed_at         TIMESTAMPTZ,
+    operator_note       TEXT NOT NULL,
+    before_payload      JSONB,
+    after_payload       JSONB,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

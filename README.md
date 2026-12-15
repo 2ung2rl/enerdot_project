@@ -1,64 +1,75 @@
-# ☀️ 태양광 데이터 품질 관리 및 AI 운영 현황 모니터링 시스템
+# ☀️ 태양광 AI·MLOps 시계열 데이터 파이프라인 & 데이터 거버넌스 관리 시스템
 
 > **에너닷(Enerdot) 데이터 엔지니어(AI·MLOps 데이터 파이프라인) 포지션 맞춤형 포트폴리오**  
-> 현업 운영자와 비전공자도 발전소별 데이터 수집 상태, 센서·통신 오류, AI 재학습 필요 시점을 **직관적인 대시보드**로 한눈에 파악할 수 있도록 설계한 **PostgreSQL + Docker 기반 데이터 파이프라인**입니다.
+> 기상·태양광 발전 시계열 데이터의 수집(ETL), SQL 윈도우 함수 기반 품질 관문(Quality Gate), 이상 데이터 격리(Quarantine), **FastAPI 기반 운영자 데이터 보정 승인/폐기 및 임계치 관리 콘솔**, MLOps 데이터 드리프트(PSI / KS-Test) 탐지까지 단일 `docker compose` 명령으로 재현 가능한 풀스택 데이터 엔지니어링 파이프라인입니다.
 
 ---
 
-## 1. 기획 의도 (비전공자·현업 중심 설계 포인트)
-
-* **복잡한 지표의 직관화:** 어려운 통계·전공 용어 대신 현업 담당자가 즉시 이해하고 움직일 수 있도록 **4칸 핵심 요약 카드(KPI)**와 **한글화된 차트 제목**, **즉시 조치 필요 오류 리스트**를 한 화면에 배치했습니다.
-* **사전 차단형 품질 관문(Quality Gate):** 밤 시간대에 발전량이 찍히는 센서 영점 오류, 통신 끊김 공백, 센서 값 멈춤(고착) 등 5가지 현장 오류를 SQL 윈도우 함수(`LAG`)로 자동 걸러내어 AI 예측 모델의 정확도 저하를 예방합니다.
-* **AI 재학습 시점 자동 안내:** 과거 학습 데이터와 최근 10일 데이터를 비교해 기상·발전 효율 패턴이 크게 변한 발전소(`해남`, `영암`)를 자동 포착하고 재학습 권고 경보를 띄웁니다.
-
----
-
-## 2. 전체 파이프라인 흐름
+## 1. 시스템 아키텍처 (Closed-Loop DataOps Architecture)
 
 ```text
-[Step 1: 시계열 데이터 수집] ──► 5개 SPC 발전소, 60일 1시간 단위 데이터 적재 (총 7,194건)
-         │
-         ▼
-[Step 2: 자동 품질 검수(Quality Gate)]
-   ├── 정상 데이터 7,154건 (99.44%) ──► AI 학습·예측용 표준 테이블 (std_feature_mart)
-   └── 오류 데이터 40건 차단        ──► 현장 조치 대기 테이블 (quarantine_anomaly_log)
-         │
-         ▼
-[Step 3: 발전 패턴 변화 감시] ──► 과거 대비 최근 분포 비교 → 변화 큰 발전소 2곳(해남·영암) 탐지
-         │
-         ▼
-[Step 4: 운영 시각화 리포트] ──► 상단 KPI 카드 + 4분할 차트 + 즉시 조치 리스트 HTML/CSV 출력
+[기상·태양광 시계열 수집 (Step 1)]
+   │  - 5개 SPC 태양광 발전소, 60일 1시간 단위 시계열 (7,194건)
+   │  - ON CONFLICT (plant_id, observed_at) 기반 멱등성(Idempotency) Upsert 적재
+   ▼
+[PostgreSQL 16 DW: raw_weather_solar]
+   │
+   ▼
+[시계열 품질 관문 & 표준화 (Step 2: Quality Gate)]
+   ├──► [PASS: 7,154건 (99.44%)] ──► [std_feature_mart] (파생피처 PR, 3h 이동평균, Lag 생성)
+   └──► [QUARANTINE: 40건]      ──► [quarantine_anomaly_log] (P1/P2 심각도, JSONB 스냅샷)
+                                          │
+                    ┌─────────────────────┴─────────────────────┐
+                    ▼ (Human-in-the-Loop: FastAPI Admin 콘솔)    ▼
+          [보정 후 승인 (Approve)]                    [오측정 폐기 (Discard)]
+          - 정상값 보정 후 std_feature_mart 이관       - 노이즈 데이터 영구 격리 폐기
+          - data_governance_audit_log 감사 추적        - data_governance_audit_log 감사 추적
+   │
+   ▼
+[MLOps 데이터 드리프트 감시 (Step 3: Drift Monitor)]
+   │  - 학습 기준(BASELINE) vs 최근 추론(CURRENT) 분포 비교 (PSI & KS-Test)
+   │  - 발전소별 동적 임계치(plant_master_config) 초과 피처 탐지 ──► [data_drift_log]
+   ▼
+[운영 시각화 대시보드 & 실시간 관리 콘솔 (Step 4 + FastAPI :8000)]
+      - 대시보드 우측 상단 [⚙️ 데이터 관리 설정]에서 실제 PostgreSQL 데이터 수정/삭제/재실행 지원
 ```
 
 ---
 
-## 3. 핵심 검증 결과 요약
+## 2. 데이터베이스 모델 설계 (PostgreSQL 7개 테이블)
 
-* **전체 수집 데이터:** `7,194건` (서산, 영암, 해남, 제주, 김천 5개 SPC 발전소)
-* **정상 통과 데이터:** `7,154건 (99.44%)`
-* **자동 걸러낸 오류:** `40건` (긴급점검 `P1` 25건 · 확인필요 `P2` 15건)
-  * 센서 값 누락 및 범위 초과 오류 (`12건`), 주간 센서 값 멈춤 (`9건`), 밤 시간대 발전량·일사량 오측정 (`8건`), 통신 끊김 공백 (`6건`), 설비 최대 용량 초과 급등 (`5건`)
-* **AI 재학습 권고 대상:** `해남(PLT-HN-01)`, `영암(PLT-YJ-02)` 발전소 (기상·효율 분포 급변 탐지)
+| 계층 (Layer) | 테이블명 | 주요 역할 및 설계 포인트 |
+| :--- | :--- | :--- |
+| **Config Master** | `plant_master_config` | 발전소별 정격용량(`capacity_kw`), 스파이크 허용배수, 드리프트 임계치(`psi_threshold`) 동적 관리 |
+| **Raw Layer** | `raw_weather_solar` | SPC별 기상·발전 원천 시계열 적재 (`(plant_id, observed_at)` 복합 유니크 제약) |
+| **Curated Mart** | `std_feature_mart` | Quality Gate 통과 및 운영자 보정 승인 데이터, 파생피처(`performance_ratio`, `irradiance_ma3h`, `generation_lag1h`) 저장 |
+| **Governance** | `quarantine_anomaly_log` | 차단된 이상 레코드 격리 (`JSONB` 원본 스냅샷, 심각도 `P1~P2`, 처리 상태 `PENDING/APPROVED/DISCARDED`) |
+| **Audit Trail** | `data_governance_audit_log` | 운영자의 데이터 보정 승인, 폐기, 임계치 변경 전/후(`before_payload`, `after_payload`) 영구 감사 로그 |
+| **MLOps Monitor** | `data_drift_log` | `BASELINE` 대비 `CURRENT` 피처별 `PSI`, `KS-Test` 통계량 및 모델 재학습 권고 기록 |
+| **Batch Log** | `pipeline_run_log` | 단계별 실행 시간(`duration_sec`), 처리 건수, 통과율(`pass_rate_pct`), 장애 상태 기록 |
 
 ---
 
-## 4. 실행 방법 (Docker 원클릭 실행)
+## 3. 빠른 실행 및 데이터 관리 콘솔 사용법 (Quick Start)
 
 ```bash
-git clone [https://github.com/2ung2rl/enerdot_project.git]
+# 1. 저장소 클론 및 디렉토리 이동
+git clone https://github.com/2ung2rl/enerdot_project.git
 cd enerdot_project
 
-# PostgreSQL 16 DB 및 파이프라인 실행 + 대시보드 자동 생성
-docker compose up --build
-```
-실행 후 `reports/enerdot_pipeline_dashboard.html` 파일을 브라우저에서 열면 전체 시각화 대시보드를 바로 확인할 수 있습니다.
+# 2. PostgreSQL DB + ETL 파이프라인 + FastAPI 관리 서버 빌드·실행
+docker compose up --build -d
 
+# 3. 웹 브라우저에서 대시보드 및 실시간 데이터 관리 콘솔 접속
+# -> http://localhost:8000 (우측 상단 [⚙️ 데이터 관리 설정] 버튼 클릭)
+```
 
 ---
 
-## 5. 실행 화면
+## 4. 기술 스택 (Tech Stack)
 
-<img width="1176" height="1169" alt="스크린샷 2026-12-15 215629" src="https://github.com/user-attachments/assets/2d04ff55-2af6-44b6-96f9-6b0b807f778b" />
-
-<img width="1175" height="1173" alt="스크린샷 2026-12-15 215637" src="https://github.com/user-attachments/assets/034a4d6f-0fba-46b4-b447-4b77aab52871" />
-
+* **Backend & API**: Python 3.11, FastAPI, Uvicorn, Pydantic
+* **Data Analytics**: Pandas, NumPy, SciPy (KS-Test, PSI)
+* **Database & SQL**: PostgreSQL 16 (`TIMESTAMPTZ`, `JSONB`, Window Functions `LAG`, `ON CONFLICT` Upsert, `FOR UPDATE` Transaction), SQLAlchemy
+* **Frontend & Visualization**: Plotly, Vanilla JS (REST API 연동 모달 콘솔)
+* **Infrastructure**: Docker, Docker Compose
