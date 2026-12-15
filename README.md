@@ -73,3 +73,16 @@ docker compose up --build -d
 * **Database & SQL**: PostgreSQL 16 (`TIMESTAMPTZ`, `JSONB`, Window Functions `LAG`, `ON CONFLICT` Upsert, `FOR UPDATE` Transaction), SQLAlchemy
 * **Frontend & Visualization**: Plotly, Vanilla JS (REST API 연동 모달 콘솔)
 * **Infrastructure**: Docker, Docker Compose
+
+---
+
+## 5. 실행화면
+<img width="1284" height="1270" alt="스크린샷 2026-12-15 230452" src="https://github.com/user-attachments/assets/01e3a2ae-d1b1-4195-b611-4617cdcc8b2e" />
+
+<img width="1298" height="1270" alt="스크린샷 2026-12-15 230505" src="https://github.com/user-attachments/assets/750a8a60-eb2b-4f30-ae60-2fa60456f486" />
+
+<img width="1008" height="1147" alt="스크린샷 2026-12-15 230512" src="https://github.com/user-attachments/assets/20e63115-d37f-4bef-8574-88ec005c7f61" />
+
+<img width="1009" height="282" alt="스크린샷 2026-12-15 230534" src="https://github.com/user-attachments/assets/a48d48f0-5873-40f1-9634-47e829e2f6f3" />
+
+
