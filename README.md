@@ -81,8 +81,10 @@ docker compose up --build -d
 
 <img width="1298" height="1270" alt="스크린샷 2026-12-15 230505" src="https://github.com/user-attachments/assets/750a8a60-eb2b-4f30-ae60-2fa60456f486" />
 
+- 데이터 관리 설정
 <img width="1008" height="1147" alt="스크린샷 2026-12-15 230512" src="https://github.com/user-attachments/assets/20e63115-d37f-4bef-8574-88ec005c7f61" />
 
+- 삭제 데이터
 <img width="1009" height="282" alt="스크린샷 2026-12-15 230534" src="https://github.com/user-attachments/assets/a48d48f0-5873-40f1-9634-47e829e2f6f3" />
 
 
