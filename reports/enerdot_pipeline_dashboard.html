@@ -1,7 +1,362 @@
-<html>
-<head><meta charset="utf-8" /></head>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>에너닷(Enerdot) 태양광 데이터 품질 및 AI 운영 현황 대시보드</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background-color: #F4F6FA;
+    color: #1E293B;
+    margin: 0;
+    padding: 24px;
+  }
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  .header {
+    background: #FFFFFF;
+    border-radius: 14px;
+    padding: 20px 26px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    border-left: 6px solid #2563EB;
+  }
+  .header h1 {
+    margin: 0 0 6px 0;
+    font-size: 21px;
+    color: #0F172A;
+  }
+  .header p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748B;
+  }
+  .meta-pill {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: right;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .kpi-card {
+    background: #FFFFFF;
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+  }
+  .kpi-title {
+    font-size: 13px;
+    color: #64748B;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .kpi-sub {
+    font-size: 12px;
+    color: #475569;
+  }
+  .blue { color: #2563EB; }
+  .green { color: #059669; }
+  .red { color: #DC2626; }
+  .amber { color: #D97706; }
+
+  /* 탭 전환 네비게이션 UI (알약 형태 버튼 + 외곽 포커스 링) */
+  .tab-section {
+    background: #FFFFFF;
+    border-radius: 14px;
+    padding: 22px 24px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    margin-bottom: 20px;
+  }
+  .tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #E2E8F0;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 2px solid transparent;
+    background: transparent;
+    color: #475569;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 9px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.18s ease;
+    font-family: inherit;
+  }
+  .tab-btn:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+  }
+  .tab-btn.active {
+    background: #2563EB;
+    color: #FFFFFF;
+    box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 5px #2563EB;
+  }
+  .tab-panel {
+    display: none;
+  }
+  .tab-panel.active {
+    display: block;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .insight-banner {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-left: 5px solid #2563EB;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+  }
+  .insight-banner h3 {
+    margin: 0 0 5px 0;
+    font-size: 16px;
+    color: #0F172A;
+  }
+  .insight-banner p {
+    margin: 0;
+    font-size: 13.5px;
+    color: #334155;
+    line-height: 1.55;
+  }
+
+  .table-box {
+    background: #FFFFFF;
+    border-radius: 14px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+  }
+  .table-box h2 {
+    margin: 0 0 12px 0;
+    font-size: 16px;
+    color: #0F172A;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    background: #F8FAFC;
+    color: #334155;
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 2px solid #E2E8F0;
+  }
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #F1F5F9;
+  }
+  .badge-p1 {
+    background: #FEE2E2;
+    color: #B91C1C;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .badge-p2 {
+    background: #FEF3C7;
+    color: #B45309;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 11px;
+  }
+</style>
+</head>
 <body>
-    <div>                        <script type="text/javascript">window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
-        <script charset="utf-8" src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>                <div id="eea71a51-6775-44cf-8e2e-751c8e147bf4" class="plotly-graph-div" style="height:860px; width:100%;"></div>            <script type="text/javascript">                                    window.PLOTLYENV=window.PLOTLYENV || {};                                    if (document.getElementById("eea71a51-6775-44cf-8e2e-751c8e147bf4")) {                    Plotly.newPlot(                        "eea71a51-6775-44cf-8e2e-751c8e147bf4",                        [{"marker":{"color":"#2563EB"},"name":"\ud1b5\uacfc\uc728(%)","text":["99.17%","99.44%","99.38%","99.65%","99.58%"],"textposition":"outside","x":["PLT-GC-05","PLT-HN-01","PLT-JJ-04","PLT-SS-03","PLT-YJ-02"],"y":[99.17,99.44,99.38,99.65,99.58],"type":"bar","xaxis":"x","yaxis":"y"},{"marker":{"color":["#DC2626","#F59E0B","#DC2626","#DC2626","#F59E0B"]},"name":"\uaca9\ub9ac \uac74\uc218","orientation":"h","text":["12\uac74 (P1)","6\uac74 (P2)","8\uac74 (P1)","5\uac74 (P1)","9\uac74 (P2)"],"textposition":"auto","x":[12,6,8,5,9],"y":["\uacb0\uce21\uce58 \ubc0f \ubb3c\ub9ac \ud5c8\uc6a9\ubc94\uc704 \uc774\ud0c8","\uc2dc\uacc4\uc5f4 \ub370\uc774\ud130 \ub204\ub77d (1\uc2dc\uac04 \uacf5\ubc31 \ud6c4 \ubcf5\uad6c)","\uc57c\uac04 \uc2dc\uac04\ub300 \uc77c\uc0ac\ub7c9\u002f\ubc1c\uc804\ub7c9 \uc774\uc0c1\uce58","\uc815\uaca9\uc6a9\ub7c9(115%) \ucd08\uacfc \ubc1c\uc804\ub7c9 \uc2a4\ud30c\uc774\ud06c","\uc8fc\uac04 \uc77c\uc0ac\ub7c9\u002f\ubc1c\uc804\ub7c9 \uc13c\uc11c \uace0\ucc29(Flatline)"],"type":"bar","xaxis":"x2","yaxis":"y2"},{"name":"PSI (irradiance)","x":["PLT-GC-05","PLT-HN-01","PLT-JJ-04","PLT-SS-03","PLT-YJ-02"],"y":[0.0491,1.6195,0.0405,0.0507,1.6412],"type":"bar","xaxis":"x3","yaxis":"y3"},{"name":"PSI (module_temp)","x":["PLT-GC-05","PLT-HN-01","PLT-JJ-04","PLT-SS-03","PLT-YJ-02"],"y":[0.0655,0.2636,0.0485,0.1104,0.3507],"type":"bar","xaxis":"x3","yaxis":"y3"},{"name":"PSI (performance_ratio)","x":["PLT-GC-05","PLT-HN-01","PLT-JJ-04","PLT-SS-03","PLT-YJ-02"],"y":[0.0638,7.5444,0.0113,0.072,6.7971],"type":"bar","xaxis":"x3","yaxis":"y3"},{"name":"PSI (generation_kw)","x":["PLT-GC-05","PLT-HN-01","PLT-JJ-04","PLT-SS-03","PLT-YJ-02"],"y":[0.0716,4.1247,0.0536,0.0492,4.9405],"type":"bar","xaxis":"x3","yaxis":"y3"},{"line":{"color":"#059669","width":2},"mode":"lines","name":"\ubc1c\uc804\ub7c9 (kW)","x":["2026-12-08T02:00:00","2026-12-08T03:00:00","2026-12-08T04:00:00","2026-12-08T05:00:00","2026-12-08T06:00:00","2026-12-08T07:00:00","2026-12-08T08:00:00","2026-12-08T09:00:00","2026-12-08T10:00:00","2026-12-08T11:00:00","2026-12-08T12:00:00","2026-12-08T13:00:00","2026-12-08T14:00:00","2026-12-08T15:00:00","2026-12-08T16:00:00","2026-12-08T17:00:00","2026-12-08T18:00:00","2026-12-08T19:00:00","2026-12-08T20:00:00","2026-12-08T21:00:00","2026-12-08T22:00:00","2026-12-08T23:00:00","2026-12-09T00:00:00","2026-12-09T01:00:00","2026-12-09T03:00:00","2026-12-09T04:00:00","2026-12-09T05:00:00","2026-12-09T06:00:00","2026-12-09T07:00:00","2026-12-09T08:00:00","2026-12-09T09:00:00","2026-12-09T10:00:00","2026-12-09T11:00:00","2026-12-09T12:00:00","2026-12-09T13:00:00","2026-12-09T14:00:00","2026-12-09T15:00:00","2026-12-09T16:00:00","2026-12-09T17:00:00","2026-12-09T18:00:00","2026-12-09T19:00:00","2026-12-09T20:00:00","2026-12-09T21:00:00","2026-12-09T22:00:00","2026-12-09T23:00:00","2026-12-10T00:00:00","2026-12-10T01:00:00","2026-12-10T02:00:00","2026-12-10T03:00:00","2026-12-10T04:00:00","2026-12-10T05:00:00","2026-12-10T06:00:00","2026-12-10T07:00:00","2026-12-10T08:00:00","2026-12-10T09:00:00","2026-12-10T10:00:00","2026-12-10T11:00:00","2026-12-10T12:00:00","2026-12-10T13:00:00","2026-12-10T14:00:00","2026-12-10T15:00:00","2026-12-10T16:00:00","2026-12-10T17:00:00","2026-12-10T18:00:00","2026-12-10T19:00:00","2026-12-10T20:00:00","2026-12-10T21:00:00","2026-12-10T22:00:00","2026-12-10T23:00:00","2026-12-11T00:00:00","2026-12-11T01:00:00","2026-12-11T02:00:00","2026-12-11T03:00:00","2026-12-11T04:00:00","2026-12-11T05:00:00","2026-12-11T06:00:00","2026-12-11T07:00:00","2026-12-11T08:00:00","2026-12-11T09:00:00","2026-12-11T10:00:00","2026-12-11T11:00:00","2026-12-11T12:00:00","2026-12-11T13:00:00","2026-12-11T14:00:00","2026-12-11T15:00:00","2026-12-11T16:00:00","2026-12-11T17:00:00","2026-12-11T18:00:00","2026-12-11T19:00:00","2026-12-11T20:00:00","2026-12-11T21:00:00","2026-12-11T22:00:00","2026-12-11T23:00:00","2026-12-12T00:00:00","2026-12-12T01:00:00","2026-12-12T02:00:00","2026-12-12T03:00:00","2026-12-12T04:00:00","2026-12-12T05:00:00","2026-12-12T06:00:00","2026-12-12T07:00:00","2026-12-12T08:00:00","2026-12-12T09:00:00","2026-12-12T10:00:00","2026-12-12T11:00:00","2026-12-12T12:00:00","2026-12-12T13:00:00","2026-12-12T14:00:00","2026-12-12T15:00:00","2026-12-12T16:00:00","2026-12-12T17:00:00","2026-12-12T18:00:00","2026-12-12T19:00:00","2026-12-12T20:00:00","2026-12-12T21:00:00","2026-12-12T22:00:00","2026-12-12T23:00:00","2026-12-13T00:00:00","2026-12-13T01:00:00","2026-12-13T02:00:00","2026-12-13T03:00:00","2026-12-13T04:00:00","2026-12-13T05:00:00","2026-12-13T06:00:00","2026-12-13T07:00:00","2026-12-13T08:00:00","2026-12-13T09:00:00","2026-12-13T10:00:00","2026-12-13T11:00:00","2026-12-13T12:00:00","2026-12-13T13:00:00","2026-12-13T14:00:00","2026-12-13T15:00:00","2026-12-13T16:00:00","2026-12-13T17:00:00","2026-12-13T18:00:00","2026-12-13T19:00:00","2026-12-13T20:00:00","2026-12-13T21:00:00","2026-12-13T22:00:00","2026-12-13T23:00:00","2026-12-14T00:00:00","2026-12-14T01:00:00","2026-12-14T02:00:00","2026-12-14T03:00:00","2026-12-14T04:00:00","2026-12-14T05:00:00","2026-12-14T06:00:00","2026-12-14T07:00:00","2026-12-14T08:00:00","2026-12-14T09:00:00","2026-12-14T10:00:00","2026-12-14T11:00:00","2026-12-14T12:00:00","2026-12-14T13:00:00","2026-12-14T14:00:00","2026-12-14T15:00:00","2026-12-14T16:00:00","2026-12-14T17:00:00","2026-12-14T18:00:00","2026-12-14T19:00:00","2026-12-14T20:00:00","2026-12-14T21:00:00","2026-12-14T22:00:00","2026-12-14T23:00:00","2026-12-15T00:00:00","2026-12-15T01:00:00","2026-12-15T02:00:00"],"y":[0.0,0.0,0.0,0.0,0.0,124.718,129.411,157.219,190.063,360.384,389.839,337.923,318.212,281.402,184.22,137.921,65.6,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,23.442,91.064,173.724,189.464,250.042,205.367,321.085,393.876,288.639,218.009,169.711,72.021,20.045,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,19.129,25.859,127.322,234.723,254.572,224.558,400.801,293.543,205.243,326.387,172.037,151.331,46.345,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,83.729,119.055,295.674,262.269,350.998,309.267,382.525,241.492,227.458,218.364,151.711,48.221,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,68.811,105.91,281.169,365.645,263.263,298.993,363.927,336.299,230.17,292.671,140.397,87.213,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,28.549,58.657,120.956,236.513,332.849,345.103,322.285,290.391,275.245,264.956,240.991,128.668,20.536,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,50.125,118.242,200.883,203.77,301.39,330.673,242.827,316.002,245.13,279.577,156.879,45.79,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"type":"scatter","xaxis":"x4","yaxis":"y4"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmapgl":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmapgl"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"geo":{"bgcolor":"white","lakecolor":"white","landcolor":"white","showlakes":true,"showland":true,"subunitcolor":"#C8D4E3"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"light"},"paper_bgcolor":"white","plot_bgcolor":"white","polar":{"angularaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""},"bgcolor":"white","radialaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"yaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"zaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"ternary":{"aaxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"baxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"bgcolor":"white","caxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""}},"title":{"x":0.05},"xaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2}}},"xaxis":{"anchor":"y","domain":[0.0,0.45]},"yaxis":{"anchor":"x","domain":[0.5700000000000001,1.0],"range":[90,102]},"xaxis2":{"anchor":"y2","domain":[0.55,1.0]},"yaxis2":{"anchor":"x2","domain":[0.5700000000000001,1.0]},"xaxis3":{"anchor":"y3","domain":[0.0,0.45]},"yaxis3":{"anchor":"x3","domain":[0.0,0.43]},"xaxis4":{"anchor":"y4","domain":[0.55,1.0]},"yaxis4":{"anchor":"x4","domain":[0.0,0.43]},"annotations":[{"font":{"size":16},"showarrow":false,"text":"1. \ubc1c\uc804\uc18c\ubcc4 Quality Gate \ud1b5\uacfc\uc728 (%)","x":0.225,"xanchor":"center","xref":"paper","y":1.0,"yanchor":"bottom","yref":"paper"},{"font":{"size":16},"showarrow":false,"text":"2. \uacb0\ud568 \uc720\ud615\ubcc4 \uc774\uc0c1 \ub370\uc774\ud130 \uaca9\ub9ac \uac74\uc218","x":0.775,"xanchor":"center","xref":"paper","y":1.0,"yanchor":"bottom","yref":"paper"},{"font":{"size":16},"showarrow":false,"text":"3. \ubc1c\uc804\uc18c\u00d7\ud53c\ucc98\ubcc4 \ub370\uc774\ud130 \ub4dc\ub9ac\ud504\ud2b8 PSI \uc810\uc218 (\uc784\uacc4\uce58 0.25)","x":0.225,"xanchor":"center","xref":"paper","y":0.43,"yanchor":"bottom","yref":"paper"},{"font":{"size":16},"showarrow":false,"text":"4. \ud574\ub0a8(PLT-HN-01) \ucd5c\uadfc 7\uc77c \ubc1c\uc804\ub7c9 & \ud6a8\uc728(PR) \ucd94\uc774","x":0.775,"xanchor":"center","xref":"paper","y":0.43,"yanchor":"bottom","yref":"paper"},{"showarrow":false,"text":"\uc7ac\ud559\uc2b5 \uc784\uacc4\uce58(0.25)","x":1,"xanchor":"right","xref":"x3 domain","y":0.25,"yanchor":"bottom","yref":"y3"}],"shapes":[{"line":{"color":"red","dash":"dash"},"type":"line","x0":0,"x1":1,"xref":"x3 domain","y0":0.25,"y1":0.25,"yref":"y3"}],"title":{"text":"\u003cb\u003e\uc5d0\ub108\ub2f7(Enerdot) \ud0dc\uc591\uad11 AI\u00b7MLOps \ub370\uc774\ud130 \ud30c\uc774\ud504\ub77c\uc778 \uc6b4\uc601 \ub9ac\ud3ec\ud2b8\u003c\u002fb\u003e\u003cbr\u003e\u003csup\u003eRun ID: RUN_20261215_034004 | \uc0dd\uc131\uc2dc\uac01: 2026-12-15 03:40:09 KST\u003c\u002fsup\u003e"},"legend":{"orientation":"h","yanchor":"bottom","y":-0.12,"xanchor":"center","x":0.5},"height":860,"barmode":"group"},                        {"responsive": true}                    )                };                            </script>        </div>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>☀️ 에너닷(Enerdot) 태양광 데이터 품질 및 AI 운영 현황 대시보드</h1>
+      <p>전국 5개 태양광 발전소(SPC) 기상·발전량 시계열 자동 검증 및 AI 재학습 모니터링 리포트</p>
+    </div>
+    <div class="meta-pill">
+      배치 ID: RUN_20261215_213600<br/>
+      업데이트: 2026-12-15 21:36:00 KST
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-title">전체 수집 시계열 데이터</div>
+      <div class="kpi-value blue">7,194건</div>
+      <div class="kpi-sub">5개 SPC 발전소 · 최근 60일 1시간 단위</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">정상 데이터 통과율 (Quality Gate)</div>
+      <div class="kpi-value green">99.44%</div>
+      <div class="kpi-sub">정상 적재 7,154건 (AI 학습·예측 활용)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">자동 걸러낸 오류 데이터</div>
+      <div class="kpi-value red">40건</div>
+      <div class="kpi-sub">긴급점검(P1) 25건 · 확인필요(P2) 15건 격리</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">AI 모델 재학습 권고 발전소</div>
+      <div class="kpi-value amber">2곳</div>
+      <div class="kpi-sub">감지 대상: 영암, 해남 (기상·효율 패턴 변화)</div>
+    </div>
+  </div>
+
+  <div class="tab-section">
+    <div class="tab-bar" role="tablist">
+      <button class="tab-btn active" onclick="switchTab(0, this)">📊 발전소별 정상 수집률</button>
+      <button class="tab-btn" onclick="switchTab(1, this)">🚨 자동 차단 오류 현황</button>
+      <button class="tab-btn" onclick="switchTab(2, this)">🔥 AI 재학습 필요도 (패턴 변화)</button>
+      <button class="tab-btn" onclick="switchTab(3, this)">⚡ 해남 발전소 7일 발전 추이</button>
+    </div>
+
+    <div id="panel-0" class="tab-panel active">
+      <div class="insight-banner">
+        <h3>1. 발전소별 정상 데이터 수집률 (%) — 전체 평균 99.44%</h3>
+        <p>전국 5개 태양광 발전소(SPC)에서 수집된 총 7,194건의 시간별 데이터 중 <strong>7,154건이 품질 기준을 통과</strong>해 AI 예측 학습 데이터로 안전하게 적재되었습니다. 모든 발전소가 99% 이상의 높은 데이터 정합성을 유지하고 있습니다.</p>
+      </div>
+      <div>                        <script type="text/javascript">window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
+        <script charset="utf-8" src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>                <div id="a416eed6-23be-4e2d-b46f-a1ef912b48e9" class="plotly-graph-div" style="height:420px; width:100%;"></div>            <script type="text/javascript">                                    window.PLOTLYENV=window.PLOTLYENV || {};                                    if (document.getElementById("a416eed6-23be-4e2d-b46f-a1ef912b48e9")) {                    Plotly.newPlot(                        "a416eed6-23be-4e2d-b46f-a1ef912b48e9",                        [{"hovertemplate":"%{x}\u003cbr\u003e\uc815\uc0c1 \uc218\uc9d1\ub960: %{y}%\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#2563EB"},"text":["99.17%","99.44%","99.38%","99.65%","99.58%"],"textposition":"outside","width":0.48,"x":["\uae40\ucc9c(PLT-GC-05)","\ud574\ub0a8(PLT-HN-01)","\uc81c\uc8fc(PLT-JJ-04)","\uc11c\uc0b0(PLT-SS-03)","\uc601\uc554(PLT-YJ-02)"],"y":[99.17,99.44,99.38,99.65,99.58],"type":"bar"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmapgl":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmapgl"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"geo":{"bgcolor":"white","lakecolor":"white","landcolor":"white","showlakes":true,"showland":true,"subunitcolor":"#C8D4E3"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"light"},"paper_bgcolor":"white","plot_bgcolor":"white","polar":{"angularaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""},"bgcolor":"white","radialaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"yaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"zaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"ternary":{"aaxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"baxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"bgcolor":"white","caxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""}},"title":{"x":0.05},"xaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2}}},"margin":{"t":40,"b":40,"l":60,"r":30},"yaxis":{"range":[92,102.5],"title":{"text":"\uc218\uc9d1\ub960 (%)"}},"font":{"family":"Pretendard, Malgun Gothic, Apple SD Gothic Neo, sans-serif","size":13,"color":"#1E293B"},"height":420,"xaxis":{"title":{"text":"\ubc1c\uc804\uc18c (SPC)"}}},                        {"responsive": true}                    )                };                            </script>        </div>
+    </div>
+
+    <div id="panel-1" class="tab-panel">
+      <div class="insight-banner" style="border-left-color: #DC2626;">
+        <h3>2. 자동 걸러낸 센서·통신 오류 현황 — 총 40건 사전 차단</h3>
+        <p>예측 모델 정확도를 떨어뜨리는 <strong>밤 시간대 발전량 오측정, 주간 센서 값 멈춤(고착), 통신 끊김 공백, 용량 초과 급등 오류</strong>를 AI 학습 전에 자동으로 격리했습니다. 빨간색 막대(P1)는 현장 엔지니어의 즉시 점검이 필요한 항목입니다.</p>
+      </div>
+      <div>                            <div id="d068a71a-efb4-418a-89aa-0fde6e41718a" class="plotly-graph-div" style="height:420px; width:100%;"></div>            <script type="text/javascript">                                    window.PLOTLYENV=window.PLOTLYENV || {};                                    if (document.getElementById("d068a71a-efb4-418a-89aa-0fde6e41718a")) {                    Plotly.newPlot(                        "d068a71a-efb4-418a-89aa-0fde6e41718a",                        [{"hovertemplate":"%{y}\u003cbr\u003e\ucc28\ub2e8 \uac74\uc218: %{x}\uac74\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#DC2626","#F59E0B","#DC2626","#F59E0B","#DC2626"]},"orientation":"h","text":["  5\uac74 (\uae34\uae09\uc810\uac80)","  6\uac74 (\ud655\uc778\ud544\uc694)","  8\uac74 (\uae34\uae09\uc810\uac80)","  9\uac74 (\ud655\uc778\ud544\uc694)","  12\uac74 (\uae34\uae09\uc810\uac80)"],"textposition":"outside","width":0.55,"x":[5,6,8,9,12],"y":["\uc124\ube44 \ucd5c\ub300 \uc6a9\ub7c9(115%) \ucd08\uacfc \uae09\ub4f1 \uc624\ub958","\ud1b5\uc2e0 \ub04a\uae40\uc73c\ub85c \ub370\uc774\ud130 \ub204\ub77d (1\uc2dc\uac04 \uacf5\ubc31)","\ubc24 \uc2dc\uac04\ub300 \ubc1c\uc804\ub7c9\u00b7\uc77c\uc0ac\ub7c9 \uc624\uce21\uc815","\uc8fc\uac04 \uc13c\uc11c \uac12 \uba48\ucda4(\ub3d9\uc77c \uc218\uce58 \ubc18\ubcf5)","\uc13c\uc11c \uac12 \ub204\ub77d \ubc0f \ubc94\uc704 \ucd08\uacfc \uc624\ub958"],"type":"bar"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmapgl":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmapgl"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"geo":{"bgcolor":"white","lakecolor":"white","landcolor":"white","showlakes":true,"showland":true,"subunitcolor":"#C8D4E3"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"light"},"paper_bgcolor":"white","plot_bgcolor":"white","polar":{"angularaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""},"bgcolor":"white","radialaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"yaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"zaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"ternary":{"aaxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"baxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"bgcolor":"white","caxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""}},"title":{"x":0.05},"xaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2}}},"margin":{"t":40,"b":40,"l":250,"r":70},"xaxis":{"range":[0,15.36],"title":{"text":"\ucc28\ub2e8 \uac74\uc218 (\uac74)"}},"yaxis":{"automargin":true},"font":{"family":"Pretendard, Malgun Gothic, Apple SD Gothic Neo, sans-serif","size":13,"color":"#1E293B"},"height":420},                        {"responsive": true}                    )                };                            </script>        </div>
+    </div>
+
+    <div id="panel-2" class="tab-panel">
+      <div class="insight-banner" style="border-left-color: #F59E0B;">
+        <h3>3. 과거 대비 최근 발전 패턴 변화도 — 재학습 권고: 영암, 해남 (2곳)</h3>
+        <p>기존 AI 모델이 학습한 과거 기간 대비 최근 10일간의 기상·발전 효율 분포 변화(PSI)를 비교했습니다. 빨간 점선(<strong>기준선 0.25</strong>)을 크게 초과한 <strong>영암, 해남</strong> 발전소는 최신 기상·패널 상태를 반영한 <strong>AI 모델 재학습이 필요</strong>합니다.</p>
+      </div>
+      <div>                            <div id="5e99705f-8352-45f2-8770-9389452290fb" class="plotly-graph-div" style="height:420px; width:100%;"></div>            <script type="text/javascript">                                    window.PLOTLYENV=window.PLOTLYENV || {};                                    if (document.getElementById("5e99705f-8352-45f2-8770-9389452290fb")) {                    Plotly.newPlot(                        "5e99705f-8352-45f2-8770-9389452290fb",                        [{"hovertemplate":"%{x} \u00b7 \uc77c\uc0ac\ub7c9\u003cbr\u003e\ubcc0\ud654 \uc9c0\uc218(PSI): %{y:.3f}\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#10B981"},"name":"\uc77c\uc0ac\ub7c9","x":["\uae40\ucc9c(PLT-GC-05)","\ud574\ub0a8(PLT-HN-01)","\uc81c\uc8fc(PLT-JJ-04)","\uc11c\uc0b0(PLT-SS-03)","\uc601\uc554(PLT-YJ-02)"],"y":[0.0491,1.6195,0.0405,0.0507,1.6412],"type":"bar"},{"hovertemplate":"%{x} \u00b7 \ubaa8\ub4c8\uc628\ub3c4\u003cbr\u003e\ubcc0\ud654 \uc9c0\uc218(PSI): %{y:.3f}\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#8B5CF6"},"name":"\ubaa8\ub4c8\uc628\ub3c4","x":["\uae40\ucc9c(PLT-GC-05)","\ud574\ub0a8(PLT-HN-01)","\uc81c\uc8fc(PLT-JJ-04)","\uc11c\uc0b0(PLT-SS-03)","\uc601\uc554(PLT-YJ-02)"],"y":[0.0655,0.2636,0.0485,0.1104,0.3507],"type":"bar"},{"hovertemplate":"%{x} \u00b7 \ubc1c\uc804\ud6a8\uc728(PR)\u003cbr\u003e\ubcc0\ud654 \uc9c0\uc218(PSI): %{y:.3f}\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#F97316"},"name":"\ubc1c\uc804\ud6a8\uc728(PR)","x":["\uae40\ucc9c(PLT-GC-05)","\ud574\ub0a8(PLT-HN-01)","\uc81c\uc8fc(PLT-JJ-04)","\uc11c\uc0b0(PLT-SS-03)","\uc601\uc554(PLT-YJ-02)"],"y":[0.0638,7.5444,0.0113,0.072,6.7971],"type":"bar"},{"hovertemplate":"%{x} \u00b7 \uc2e4\uc81c\ubc1c\uc804\ub7c9\u003cbr\u003e\ubcc0\ud654 \uc9c0\uc218(PSI): %{y:.3f}\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#06B6D4"},"name":"\uc2e4\uc81c\ubc1c\uc804\ub7c9","x":["\uae40\ucc9c(PLT-GC-05)","\ud574\ub0a8(PLT-HN-01)","\uc81c\uc8fc(PLT-JJ-04)","\uc11c\uc0b0(PLT-SS-03)","\uc601\uc554(PLT-YJ-02)"],"y":[0.0716,4.1247,0.0536,0.0492,4.9405],"type":"bar"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmapgl":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmapgl"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"geo":{"bgcolor":"white","lakecolor":"white","landcolor":"white","showlakes":true,"showland":true,"subunitcolor":"#C8D4E3"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"light"},"paper_bgcolor":"white","plot_bgcolor":"white","polar":{"angularaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""},"bgcolor":"white","radialaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"yaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"zaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"ternary":{"aaxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"baxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"bgcolor":"white","caxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""}},"title":{"x":0.05},"xaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2}}},"shapes":[{"line":{"color":"#DC2626","dash":"dash"},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":0.25,"y1":0.25,"yref":"y"}],"annotations":[{"showarrow":false,"text":"AI \uc7ac\ud559\uc2b5 \uad8c\uace0 \uae30\uc900\uc120 (0.25)","x":0,"xanchor":"left","xref":"x domain","y":0.25,"yanchor":"bottom","yref":"y"}],"margin":{"t":40,"b":60,"l":60,"r":30},"legend":{"orientation":"h","yanchor":"bottom","y":1.02,"xanchor":"right","x":1.0},"font":{"family":"Pretendard, Malgun Gothic, Apple SD Gothic Neo, sans-serif","size":13,"color":"#1E293B"},"height":420,"barmode":"group","yaxis":{"title":{"text":"\ud328\ud134 \ubcc0\ud654 \uc9c0\uc218 (PSI)"}},"xaxis":{"title":{"text":"\ubc1c\uc804\uc18c (SPC)"}}},                        {"responsive": true}                    )                };                            </script>        </div>
+    </div>
+
+    <div id="panel-3" class="tab-panel">
+      <div class="insight-banner" style="border-left-color: #059669;">
+        <h3>4. 해남 발전소(PLT-HN-01) 최근 7일 시간대별 발전 추이 (kW)</h3>
+        <p>품질 관문(Quality Gate)을 통과해 정제된 해남 발전소의 최근 1주일 시간당 발전량 흐름입니다. 일출(07시)부터 정오 피크(12~14시), 일몰(19시)까지 야간 오측정이나 급등 스파이크 없이 <strong>자연스러운 태양광 발전 곡선</strong>이 확보되었습니다.</p>
+      </div>
+      <div>                            <div id="58a0cbbc-339a-4737-b5bb-f2d13684bda4" class="plotly-graph-div" style="height:420px; width:100%;"></div>            <script type="text/javascript">                                    window.PLOTLYENV=window.PLOTLYENV || {};                                    if (document.getElementById("58a0cbbc-339a-4737-b5bb-f2d13684bda4")) {                    Plotly.newPlot(                        "58a0cbbc-339a-4737-b5bb-f2d13684bda4",                        [{"fill":"tozeroy","fillcolor":"rgba(5, 150, 105, 0.10)","hovertemplate":"%{x|%m-%d %H:%M}\u003cbr\u003e\ubc1c\uc804\ub7c9: %{y:.1f} kW\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#059669","width":2.4},"mode":"lines","name":"\uc2dc\uac04\ub300\ubcc4 \ubc1c\uc804\ub7c9(kW)","x":["2026-12-09T00:00:00","2026-12-09T01:00:00","2026-12-09T02:00:00","2026-12-09T03:00:00","2026-12-09T04:00:00","2026-12-09T05:00:00","2026-12-09T06:00:00","2026-12-09T07:00:00","2026-12-09T08:00:00","2026-12-09T09:00:00","2026-12-09T10:00:00","2026-12-09T11:00:00","2026-12-09T12:00:00","2026-12-09T13:00:00","2026-12-09T14:00:00","2026-12-09T15:00:00","2026-12-09T16:00:00","2026-12-09T17:00:00","2026-12-09T18:00:00","2026-12-09T19:00:00","2026-12-09T20:00:00","2026-12-09T21:00:00","2026-12-09T22:00:00","2026-12-09T23:00:00","2026-12-10T00:00:00","2026-12-10T01:00:00","2026-12-10T02:00:00","2026-12-10T03:00:00","2026-12-10T04:00:00","2026-12-10T05:00:00","2026-12-10T06:00:00","2026-12-10T07:00:00","2026-12-10T08:00:00","2026-12-10T09:00:00","2026-12-10T10:00:00","2026-12-10T11:00:00","2026-12-10T12:00:00","2026-12-10T13:00:00","2026-12-10T14:00:00","2026-12-10T15:00:00","2026-12-10T16:00:00","2026-12-10T17:00:00","2026-12-10T18:00:00","2026-12-10T19:00:00","2026-12-10T20:00:00","2026-12-10T21:00:00","2026-12-10T22:00:00","2026-12-10T23:00:00","2026-12-11T00:00:00","2026-12-11T01:00:00","2026-12-11T02:00:00","2026-12-11T03:00:00","2026-12-11T04:00:00","2026-12-11T05:00:00","2026-12-11T06:00:00","2026-12-11T07:00:00","2026-12-11T08:00:00","2026-12-11T09:00:00","2026-12-11T10:00:00","2026-12-11T11:00:00","2026-12-11T12:00:00","2026-12-11T13:00:00","2026-12-11T14:00:00","2026-12-11T15:00:00","2026-12-11T16:00:00","2026-12-11T17:00:00","2026-12-11T18:00:00","2026-12-11T19:00:00","2026-12-11T20:00:00","2026-12-11T21:00:00","2026-12-11T22:00:00","2026-12-11T23:00:00","2026-12-12T00:00:00","2026-12-12T01:00:00","2026-12-12T02:00:00","2026-12-12T03:00:00","2026-12-12T04:00:00","2026-12-12T05:00:00","2026-12-12T06:00:00","2026-12-12T07:00:00","2026-12-12T08:00:00","2026-12-12T09:00:00","2026-12-12T10:00:00","2026-12-12T11:00:00","2026-12-12T12:00:00","2026-12-12T13:00:00","2026-12-12T14:00:00","2026-12-12T15:00:00","2026-12-12T16:00:00","2026-12-12T17:00:00","2026-12-12T18:00:00","2026-12-12T19:00:00","2026-12-12T20:00:00","2026-12-12T21:00:00","2026-12-12T22:00:00","2026-12-12T23:00:00","2026-12-13T00:00:00","2026-12-13T01:00:00","2026-12-13T02:00:00","2026-12-13T03:00:00","2026-12-13T04:00:00","2026-12-13T05:00:00","2026-12-13T06:00:00","2026-12-13T07:00:00","2026-12-13T08:00:00","2026-12-13T09:00:00","2026-12-13T10:00:00","2026-12-13T11:00:00","2026-12-13T12:00:00","2026-12-13T13:00:00","2026-12-13T14:00:00","2026-12-13T15:00:00","2026-12-13T16:00:00","2026-12-13T17:00:00","2026-12-13T18:00:00","2026-12-13T19:00:00","2026-12-13T20:00:00","2026-12-13T21:00:00","2026-12-13T22:00:00","2026-12-13T23:00:00","2026-12-14T00:00:00","2026-12-14T01:00:00","2026-12-14T02:00:00","2026-12-14T03:00:00","2026-12-14T04:00:00","2026-12-14T05:00:00","2026-12-14T06:00:00","2026-12-14T07:00:00","2026-12-14T08:00:00","2026-12-14T09:00:00","2026-12-14T10:00:00","2026-12-14T11:00:00","2026-12-14T12:00:00","2026-12-14T13:00:00","2026-12-14T14:00:00","2026-12-14T15:00:00","2026-12-14T16:00:00","2026-12-14T17:00:00","2026-12-14T18:00:00","2026-12-14T19:00:00","2026-12-14T20:00:00","2026-12-14T21:00:00","2026-12-14T22:00:00","2026-12-14T23:00:00","2026-12-15T00:00:00","2026-12-15T01:00:00","2026-12-15T02:00:00","2026-12-15T03:00:00","2026-12-15T04:00:00","2026-12-15T05:00:00","2026-12-15T06:00:00","2026-12-15T07:00:00","2026-12-15T08:00:00","2026-12-15T09:00:00","2026-12-15T10:00:00","2026-12-15T11:00:00","2026-12-15T12:00:00","2026-12-15T13:00:00","2026-12-15T14:00:00","2026-12-15T15:00:00","2026-12-15T16:00:00","2026-12-15T17:00:00","2026-12-15T18:00:00","2026-12-15T19:00:00","2026-12-15T20:00:00","2026-12-15T21:00:00","2026-12-15T22:00:00","2026-12-15T23:00:00"],"y":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,66.05,138.41,205.14,264.39,355.17,394.92,310.51,340.3,259.15,247.77,159.52,65.96,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,69.96,137.53,202.88,257.26,294.27,350.93,339.92,341.42,232.71,210.66,133.65,56.7,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,58.9,126.38,241.17,305.38,335.33,329.97,399.75,330.65,271.6,243.02,131.51,67.23,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,67.33,127.25,213.91,285.24,290.23,374.75,353.55,336.92,265.99,208.69,139.7,62.47,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,61.34,116.7,235.41,279.62,305.09,347.93,300.78,367.49,323.18,182.86,133.33,67.95,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,61.35,152.73,247.16,313.8,336.86,308.53,399.78,272.39,259.09,198.79,147.95,62.84,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,65.3,139.54,221.64,283.76,365.95,396.46,311.78,371.53,304.47,224.33,147.38,64.08,0.0,0.0,0.0,0.0,0.0],"type":"scatter"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmapgl":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmapgl"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"geo":{"bgcolor":"white","lakecolor":"white","landcolor":"white","showlakes":true,"showland":true,"subunitcolor":"#C8D4E3"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"light"},"paper_bgcolor":"white","plot_bgcolor":"white","polar":{"angularaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""},"bgcolor":"white","radialaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"yaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"zaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"ternary":{"aaxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"baxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"bgcolor":"white","caxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""}},"title":{"x":0.05},"xaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2}}},"margin":{"t":40,"b":40,"l":60,"r":30},"font":{"family":"Pretendard, Malgun Gothic, Apple SD Gothic Neo, sans-serif","size":13,"color":"#1E293B"},"height":420,"yaxis":{"title":{"text":"\uc2dc\uac04\ub300\ubcc4 \ubc1c\uc804\ub7c9 (kW)"}},"xaxis":{"title":{"text":"\uad00\uce21 \uc77c\uc2dc"}}},                        {"responsive": true}                    )                };                            </script>        </div>
+    </div>
+  </div>
+
+  <div class="table-box">
+    <h2>🚨 현장 운영자 즉시 조치 필요 오류 내역 (최근 탐지 6건)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>발생 시각</th>
+          <th>발전소 (SPC 법인)</th>
+          <th>조치 우선순위</th>
+          <th>자동 탐지된 오류 유형</th>
+          <th>현장 권장 조치 가이드</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+            <td>2026-12-14 09:00</td>
+            <td><strong>김천(PLT-GC-05)</strong> (김천햇빛발전SPC)</td>
+            <td><span class="badge-p1">긴급점검 (P1)</span></td>
+            <td>센서 값 누락 및 범위 초과 오류</td>
+            <td>기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요</td>
+        </tr>
+        
+        <tr>
+            <td>2026-12-13 01:00</td>
+            <td><strong>김천(PLT-GC-05)</strong> (김천햇빛발전SPC)</td>
+            <td><span class="badge-p1">긴급점검 (P1)</span></td>
+            <td>센서 값 누락 및 범위 초과 오류</td>
+            <td>기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요</td>
+        </tr>
+        
+        <tr>
+            <td>2026-12-09 02:00</td>
+            <td><strong>해남(PLT-HN-01)</strong> (해남그린에너지SPC)</td>
+            <td><span class="badge-p1">긴급점검 (P1)</span></td>
+            <td>밤 시간대 발전량·일사량 오측정</td>
+            <td>일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검</td>
+        </tr>
+        
+        <tr>
+            <td>2026-12-06 13:00</td>
+            <td><strong>서산(PLT-SS-03)</strong> (서산태양광발전SPC)</td>
+            <td><span class="badge-p1">긴급점검 (P1)</span></td>
+            <td>설비 최대 용량(115%) 초과 급등 오류</td>
+            <td>인버터 계측 펄스 오류 확인 및 원시 1분 단위 로그 재집계</td>
+        </tr>
+        
+        <tr>
+            <td>2026-12-05 02:00</td>
+            <td><strong>김천(PLT-GC-05)</strong> (김천햇빛발전SPC)</td>
+            <td><span class="badge-p1">긴급점검 (P1)</span></td>
+            <td>센서 값 누락 및 범위 초과 오류</td>
+            <td>기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요</td>
+        </tr>
+        
+        <tr>
+            <td>2026-12-02 02:00</td>
+            <td><strong>해남(PLT-HN-01)</strong> (해남그린에너지SPC)</td>
+            <td><span class="badge-p1">긴급점검 (P1)</span></td>
+            <td>밤 시간대 발전량·일사량 오측정</td>
+            <td>일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  function switchTab(idx, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    const panel = document.getElementById('panel-' + idx);
+    panel.classList.add('active');
+    // 숨겨져 있던 Plotly 차트 폭 자동 재계산
+    const plots = panel.querySelectorAll('.plotly-graph-div');
+    plots.forEach(gd => {
+      if (window.Plotly) {
+        window.Plotly.Plots.resize(gd);
+      }
+    });
+  }
+</script>
 </body>
 </html>

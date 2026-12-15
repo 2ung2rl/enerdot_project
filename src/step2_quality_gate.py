@@ -86,7 +86,7 @@ def run_step2(run_id: str) -> tuple[int, int]:
                 add_quarantine(
                     row,
                     "OUT_OF_RANGE_OR_NULL",
-                    "결측치 및 물리 허용범위 이탈",
+                    "센서 값 누락 및 범위 초과 오류",
                     "P1",
                     "기상청/RTU 센서 통신 점검 및 결측 구간 선형보간 검토 필요",
                 )
@@ -98,7 +98,7 @@ def run_step2(run_id: str) -> tuple[int, int]:
                 add_quarantine(
                     row,
                     "TIMESTAMP_GAP",
-                    f"시계열 데이터 누락 ({gap_hrs}시간 공백 후 복구)",
+                    f"통신 끊김으로 데이터 누락 ({gap_hrs}시간 공백)",
                     "P2",
                     f"직전 {gap_hrs}시간 누락 레코드 백필(Backfill) 수집 실행 권고",
                 )
@@ -108,7 +108,7 @@ def run_step2(run_id: str) -> tuple[int, int]:
                 add_quarantine(
                     row,
                     "NIGHT_SOLAR_ANOMALY",
-                    "야간 시간대 일사량/발전량 이상치",
+                    "밤 시간대 발전량·일사량 오측정",
                     "P1",
                     "일사량계 영점(Zero-offset) 보정 및 인버터 야간 역전류 점검",
                 )
@@ -118,7 +118,7 @@ def run_step2(run_id: str) -> tuple[int, int]:
                 add_quarantine(
                     row,
                     "SPIKE_OVER_CAPACITY",
-                    "정격용량(115%) 초과 발전량 스파이크",
+                    "설비 최대 용량(115%) 초과 급등 오류",
                     "P1",
                     "인버터 계측 펄스 오류 확인 및 원시 1분 단위 로그 재집계",
                 )
@@ -134,7 +134,7 @@ def run_step2(run_id: str) -> tuple[int, int]:
                 add_quarantine(
                     row,
                     "SENSOR_FLATLINE",
-                    "주간 일사량/발전량 센서 고착(Flatline)",
+                    "주간 센서 값 멈춤(동일 수치 반복)",
                     "P2",
                     "현장 데이터로거(RTU) 프리즈 상태 확인 및 재부팅 권고",
                 )
