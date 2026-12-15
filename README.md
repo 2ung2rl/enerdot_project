@@ -45,10 +45,20 @@
 ## 4. 실행 방법 (Docker 원클릭 실행)
 
 ```bash
-git clone https://github.com/2ung2rl/<레포지토리명>.git
+git clone [https://github.com/2ung2rl/enerdot_project.git]
 cd enerdot_project
 
 # PostgreSQL 16 DB 및 파이프라인 실행 + 대시보드 자동 생성
 docker compose up --build
 ```
 실행 후 `reports/enerdot_pipeline_dashboard.html` 파일을 브라우저에서 열면 전체 시각화 대시보드를 바로 확인할 수 있습니다.
+
+
+---
+
+## 5. 실행 화면
+
+<img width="1176" height="1169" alt="스크린샷 2026-12-15 215629" src="https://github.com/user-attachments/assets/2d04ff55-2af6-44b6-96f9-6b0b807f778b" />
+
+<img width="1175" height="1173" alt="스크린샷 2026-12-15 215637" src="https://github.com/user-attachments/assets/034a4d6f-0fba-46b4-b447-4b77aab52871" />
+
